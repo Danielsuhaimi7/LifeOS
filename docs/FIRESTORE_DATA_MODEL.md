@@ -16,6 +16,11 @@ LOS-005 establishes the first owner-private data contract for the Firebase proje
 /users/{uid}/budgets/{budgetId}
 /users/{uid}/transactions/{transactionId}
 /users/{uid}/bills/{billId}
+/users/{uid}/billPayments/{billId}_{dueDate}
+/users/{uid}/loans/{loanId}
+/users/{uid}/loanRepayments/{repaymentId}
+/users/{uid}/savingsGoals/{goalId}
+/users/{uid}/savingsContributions/{contributionId}
 ```
 
 The authenticated Firebase UID is the owner key in the path. The private profile also stores `ownerUid` and rules require it to match the path. Child records omit duplicate UID fields: their parent path is the canonical owner boundary. Every child operation requires the parent profile to exist. The profile cannot be deleted from the client because Firestore does not cascade-delete its subcollections.
@@ -58,6 +63,32 @@ LOS-018 adds category management and monthly expense budgets. Categories can be 
 Each bill stores a name, expected amount in integer sen, first due date as a Kuala Lumpur `YYYY-MM-DD` date, frequency (`once`, `weekly`, `monthly`, or `yearly`), optional expense category ID and notes, archived state, and timestamps. Monthly and yearly schedules retain the original day where possible and use the last day of shorter months.
 
 Bills can be edited, archived, and restored. The first due date remains the outstanding date until linked payment processing is implemented in LOS-020. The client data contract is prepared locally and live persistence remains unverified.
+
+## LOS-020 linked bill payments
+
+Recording a payment creates an expense transaction and a bill payment record together. The payment stores the bill ID, scheduled due date, actual payment date, amount in sen, account ID, transaction ID, and creation timestamp. The expense stores a `billPaymentId` reference. A bill retains `hasPayments` once a payment has been recorded, keeping its original schedule fixed.
+
+The payment ID combines the bill ID and due date to identify one payment per occurrence. Reversing a payment removes its linked expense and payment record together and reopens that occurrence. Corrections can be recorded by reversing and entering the payment again. Live persistence remains unverified.
+
+## LOS-021 loan management
+
+Each loan stores a name, optional lender, original and outstanding principal in integer sen, installment amount in integer sen, payment frequency, next due date, optional payment account ID, archived state, and timestamps. Frequency can be weekly, monthly, or yearly. The outstanding principal cannot exceed the original principal.
+
+The Finance page shows active outstanding principal, loan status, and installment details. Loan records can be edited, archived, and restored. LOS-022 adds repayment processing and automatic principal updates. Live persistence remains unverified.
+
+## LOS-022 loan repayments
+
+Recording a repayment creates a linked expense and repayment record, reduces outstanding principal, and advances the scheduled due date together. The user enters the total and principal portion from the lender statement. The remainder is recorded as interest. Amounts use integer sen.
+
+Repayment records store the loan, account, expense, scheduled and actual dates, principal, interest, and schedule position. The linked expense stores a `loanRepaymentId`. The original schedule anchor preserves month-end dates.
+
+The latest repayment can be reversed together with its expense to restore principal and the due date. Reverse newer repayments first when correcting an older entry. Principal and schedule fields remain fixed while repayments exist. Live persistence remains unverified.
+
+## LOS-023 savings goals
+
+Savings goals store a name, target amount in integer sen, optional target date, saved amount, archived state, and timestamps. Contributions store the goal ID, amount in sen, date, optional note, and creation timestamp.
+
+Recording or reversing a contribution updates the goal balance and contribution record together. Contributions track progress only and do not move money between accounts. Goals can be edited, archived, and restored. Live persistence remains unverified.
 
 ## Validation and write conventions
 

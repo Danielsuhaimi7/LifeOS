@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, type Timestamp, type Unsubscribe } from "firebase/firestore";
+import { collection, doc, onSnapshot, runTransaction, serverTimestamp, setDoc, updateDoc, type Timestamp, type Unsubscribe } from "firebase/firestore";
 import { firestoreDb } from "../auth/FirebaseAuthProvider";
 import type { BillFrequency } from "./billSchedule";
 
@@ -14,6 +14,7 @@ export type BillInput = {
 };
 export type LifeBill = BillInput & {
   id: string;
+  hasPayments?: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
@@ -32,7 +33,16 @@ export function subscribeToBills(userId: string, onBills: (bills: LifeBill[]) =>
 export async function saveBill(userId: string, input: BillInput, id?: string): Promise<void> {
   const bills = collection(database(), "users", userId, "bills");
   if (id) {
-    await updateDoc(doc(bills, id), { ...input, updatedAt: serverTimestamp() });
+    await runTransaction(database(), async (transaction) => {
+      const ref = doc(bills, id);
+      const existing = await transaction.get(ref);
+      if (!existing.exists()) throw new Error("This bill no longer exists.");
+      const bill = existing.data() as LifeBill;
+      if (bill.hasPayments && (bill.dueDate !== input.dueDate || bill.frequency !== input.frequency)) {
+        throw new Error("The schedule cannot change after a bill has recorded payments.");
+      }
+      transaction.update(ref, { ...input, updatedAt: serverTimestamp() });
+    });
   } else {
     await setDoc(doc(bills), { ...input, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }

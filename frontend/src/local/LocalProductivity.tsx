@@ -1,0 +1,91 @@
+import { useState } from "react";
+import { Button, Card } from "../components/ui";
+import { billToday, validBillDate } from "../finance/billSchedule";
+import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, dateLabel, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
+import { completeLocalTask, localId, type LocalAppointment, type LocalData, type LocalNote, type LocalTask } from "./localModel.ts";
+import { updateLocalData } from "./localStore";
+
+export type ProductivitySection = "Tasks" | "Calendar" | "Notes";
+const taskFields: Field[] = [
+  { name: "title", label: "Task", required: true, maxLength: 160 },
+  { name: "description", label: "Description", type: "textarea", maxLength: 4000 },
+  { name: "dueDate", label: "Due date", type: "date", required: true },
+  { name: "priority", label: "Priority", type: "select", options: options(["normal", "low", "high"]) },
+  { name: "repeat", label: "Repeats", type: "select", options: options(["none", "daily", "weekly", "monthly"]) },
+];
+const appointmentFields: Field[] = [
+  { name: "title", label: "Appointment", required: true, maxLength: 160 },
+  { name: "date", label: "Date", type: "date", required: true },
+  { name: "start", label: "Start", type: "time", required: true },
+  { name: "end", label: "End", type: "time", required: true },
+  { name: "location", label: "Location", maxLength: 200 },
+  { name: "details", label: "Details", type: "textarea", maxLength: 2000 },
+];
+const noteFields: Field[] = [
+  { name: "title", label: "Title", required: true, maxLength: 160 },
+  { name: "kind", label: "Type", type: "select", options: options(["plain", "checklist"]) },
+  { name: "folder", label: "Folder", maxLength: 60 },
+  { name: "body", label: "Content", type: "textarea", maxLength: 20000 },
+];
+function title(value: string) {
+  if (!value.trim()) throw new Error("Enter a title.");
+  return value.trim();
+}
+
+export function LocalProductivity({ section, data, act }: { section: ProductivitySection; data: LocalData; act: Action }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "open" | "done">("all");
+  const today = billToday();
+  const singular = section === "Tasks" ? "task" : section === "Calendar" ? "appointment" : "note";
+  const task = section === "Tasks" ? data.tasks.find((item) => item.id === editing) : undefined;
+  const appointment = section === "Calendar" ? data.appointments.find((item) => item.id === editing) : undefined;
+  const note = section === "Notes" ? data.notes.find((item) => item.id === editing) : undefined;
+  function save(values: Values) {
+    const id = editing === "new" ? localId() : editing!;
+    if (section === "Tasks") {
+      if (!validBillDate(values.dueDate)) throw new Error("Choose a valid due date.");
+      const repeat = values.repeat as LocalTask["repeat"];
+      const sameSchedule = task && task.dueDate === values.dueDate && task.repeat === repeat;
+      const item: LocalTask = { id, title: title(values.title), description: values.description.trim(), dueDate: values.dueDate, priority: values.priority as LocalTask["priority"], repeat, done: task?.done ?? false, anchor: sameSchedule ? task.anchor : values.dueDate, index: sameSchedule ? task.index : 0 };
+      updateLocalData((draft) => replaceRecord(draft.tasks, item));
+    } else if (section === "Calendar") {
+      if (!validBillDate(values.date) || values.end <= values.start) throw new Error("Choose a valid date and an end time after the start.");
+      const item: LocalAppointment = { id, title: title(values.title), date: values.date, start: values.start, end: values.end, location: values.location.trim(), details: values.details.trim() };
+      updateLocalData((draft) => replaceRecord(draft.appointments, item));
+    } else {
+      const item: LocalNote = { id, title: title(values.title), body: values.body, kind: values.kind as LocalNote["kind"], folder: values.folder.trim() };
+      updateLocalData((draft) => replaceRecord(draft.notes, item));
+    }
+    setEditing(null);
+  }
+  const initial: Values = task ? { ...task } as unknown as Values : appointment ? { ...appointment } : note ? { ...note } : section === "Tasks" ? { dueDate: today, priority: "normal", repeat: "none" } : section === "Calendar" ? { date: today, start: "09:00", end: "10:00" } : { kind: "plain" };
+  return <div className={section === "Tasks" ? "tasks-page" : section === "Calendar" ? "calendar-page" : "notes-page"}>
+    <LocalHeading eyebrow="YOUR PERSONAL SPACE" title={section} description={section === "Tasks" ? "Organize tasks and recurring commitments." : section === "Calendar" ? "Plan appointments and see your schedule." : "Keep notes and checklists together."}
+      action={<Button onClick={() => setEditing("new")} variant="primary">＋ Add {singular}</Button>} />
+    {editing && <LocalEditor key={editing} title={`${editing === "new" ? "Add" : "Edit"} ${singular}`} fields={section === "Tasks" ? taskFields : section === "Calendar" ? appointmentFields : noteFields} initial={initial} onSave={save} onCancel={() => setEditing(null)} />}
+    {section === "Tasks" && <div className="finance-category-actions">{(["all", "open", "done"] as const).map((item) => <Button key={item} onClick={() => setFilter(item)} variant={filter === item ? "secondary" : "ghost"}>{item === "done" ? "Completed" : item === "open" ? "Open" : "All"}</Button>)}</div>}
+    <div className="preview-cards">
+      {section === "Tasks" && (data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((item) =>
+        <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.dueDate)} · ${item.priority} · ${item.done ? "Completed" : "Open"}${item.repeat !== "none" ? ` · ${item.repeat}` : ""}`}>
+          {!item.done && <Button onClick={() => act(() => updateLocalData((draft) => completeLocalTask(draft, item.id, localId())))} variant="secondary">Complete</Button>}
+          {item.done && item.repeat === "none" && <Button onClick={() => act(() => updateLocalData((draft) => { const found = draft.tasks.find((entry) => entry.id === item.id); if (found) found.done = false; }))} variant="ghost">Reopen</Button>}
+          <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.tasks, item.id)))} />
+        </LocalRow>))}
+      {section === "Tasks" && !data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).length && <LocalEmpty>No tasks in this view yet.</LocalEmpty>}
+      {section === "Calendar" && (data.appointments.length ? [...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((item) =>
+        <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${item.start}–${item.end}${item.location ? ` · ${item.location}` : ""}`}>
+          <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.appointments, item.id)))} />
+        </LocalRow>) : <LocalEmpty>No appointments yet.</LocalEmpty>)}
+      {section === "Notes" && (data.notes.length ? data.notes.map((item) => <Card className="finance-budget-row" key={item.id}>
+        <div className="finance-budget-row-heading"><div><strong>{item.title}</strong><span>{item.kind}{item.folder ? ` · ${item.folder}` : ""}</span></div><div className="finance-category-actions"><RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.notes, item.id)))} /></div></div>
+        {item.kind === "plain" ? <p className="local-note-body">{item.body}</p> : item.body.split("\n").map((line, index) => <label className="local-check" key={index}><input type="checkbox" checked={line.startsWith("[x] ")} onChange={() => act(() => updateLocalData((draft) => {
+          const found = draft.notes.find((entry) => entry.id === item.id);
+          if (!found) return;
+          const lines = found.body.split("\n");
+          lines[index] = line.startsWith("[x] ") ? `[ ] ${line.slice(4)}` : `[x] ${line.replace(/^\[ \] /, "")}`;
+          found.body = lines.join("\n");
+        }))} />{line.replace(/^\[[ x]\] /, "") || "Checklist item"}</label>)}
+      </Card>) : <LocalEmpty>No notes yet.</LocalEmpty>)}
+    </div>
+  </div>;
+}

@@ -51,3 +51,12 @@ export function nextBillDate(firstDate: string, frequency: BillFrequency, today:
   }
   return billOccurrenceDate(firstDate, frequency, high);
 }
+
+export function firstUnpaidBillOccurrence(firstDate: string, frequency: BillFrequency, paidDates: ReadonlySet<string>) {
+  for (let index = 0; index <= paidDates.size; index++) {
+    const date = billOccurrenceDate(firstDate, frequency, index);
+    if (!date) return null;
+    if (!paidDates.has(date)) return { date, index };
+  }
+  return null;
+}
