@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card } from "../components/ui";
-import { accountBalanceSen } from "../finance/accountBalance";
+import { availableFunds, FinanceHomePanel, RecentTransactions, type FinanceDestination } from "../finance/FinanceHomePanel";
+import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
 import { billToday } from "../finance/billSchedule";
 import { LocalFinance } from "./LocalFinance";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
@@ -16,7 +17,7 @@ function route(): Section {
 }
 function navigate(section: Section) { window.location.hash = section === "Home" ? "" : section.toLowerCase(); }
 
-function Home({ data }: { data: LocalData }) {
+function Home({ data, onFinance }: { data: LocalData; onFinance: (target: FinanceDestination | LedgerKind | "transactions") => void }) {
   const today = billToday();
   const tasks = data.tasks.filter((item) => !item.done && item.dueDate === today);
   const appointments = data.appointments.filter((item) => item.date === today);
@@ -24,19 +25,23 @@ function Home({ data }: { data: LocalData }) {
   const month = today.slice(0, 7);
   const income = data.transactions.filter((item) => item.kind === "income" && item.date.startsWith(month)).reduce((sum, item) => sum + item.amountSen, 0);
   const expenses = data.transactions.filter((item) => item.kind === "expense" && item.date.startsWith(month)).reduce((sum, item) => sum + item.amountSen, 0);
-  const net = data.accounts.reduce((sum, account) => sum + (account.type === "creditCard" ? -1 : 1) * accountBalanceSen(account.id, account.type, account.openingBalanceSen, data.transactions), 0);
+  const ledger: LedgerEntry[] = data.transactions.map((item) => ({
+    id: item.id, kind: item.kind, amountSen: item.amountSen, date: item.date, category: item.category || item.kind,
+    account: data.accounts.find((account) => account.id === item.accountId)?.name ?? "Archived account",
+    memo: item.memo, linked: Boolean(item.linked),
+  }));
   const day = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   return <div className="dashboard-page">
     <LocalHeading eyebrow={day.toUpperCase()} title="Your day." description="Your day, at a glance." action={<Button onClick={() => navigate("Tasks")} variant="primary">＋ New task</Button>} />
     <section className="dashboard-summary">{[["✓", "Tasks today", tasks.length], ["◷", "Appointments today", appointments.length], ["↗", "Overdue tasks", overdue.length]].map(([icon, label, count]) => <Card className="dashboard-summary-card" key={label}><span className="dashboard-summary-icon">{icon}</span><div><span>{label}</span><strong>{count}</strong><small>Local workspace</small></div></Card>)}</section>
-    <section className="dashboard-finance-overview"><div className="dashboard-finance-heading"><div><p className="text-eyebrow">YOUR MONEY, AT A GLANCE</p><h2>Finance overview</h2><span>{month}</span></div><Button onClick={() => navigate("Finance")} variant="ghost">Open Finance ↗</Button></div>
-      <div className="dashboard-finance-metrics">{[["Income this month", money(income)], ["Expenses this month", money(expenses)], ["Net position", money(net)], ["Active accounts", String(data.accounts.filter((item) => !item.archived).length)]].map(([label, value]) => <Card key={label}><span>{label}</span><strong>{value}</strong></Card>)}</div>
-    </section>
+    <FinanceHomePanel available={availableFunds(data.accounts, data.transactions)} income={income} expense={expenses}
+      onQuick={onFinance} onSection={onFinance} onFinance={() => navigate("Finance")} />
     <div className="dashboard-content-grid"><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><Button onClick={() => navigate("Tasks")} variant="ghost">View all</Button></div>
       {tasks.length ? <Card className="dashboard-task-list" padding="compact">{tasks.map((task) => <div className="dashboard-task-row" key={task.id}><span>○</span><div><strong>{task.title}</strong><span>{task.priority}</span></div></div>)}</Card> : <LocalEmpty>No tasks due today. Add one from Tasks.</LocalEmpty>}
     </section><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><Button onClick={() => navigate("Calendar")} variant="ghost">Calendar</Button></div>
       {data.appointments.length ? <div className="dashboard-appointment-list">{[...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5).map((item) => <Card className="dashboard-appointment" padding="compact" key={item.id}><div className="dashboard-appointment-date"><strong>{item.date.slice(8)}</strong><span>{item.date.slice(5, 7)}</span></div><div><strong>{item.title}</strong><span>{dateLabel(item.date)} · {item.start}</span></div></Card>)}</div> : <LocalEmpty>No appointments yet.</LocalEmpty>}
     </section></div>
+    <RecentTransactions entries={ledger} onOpen={() => onFinance("transactions")} />
   </div>;
 }
 
@@ -92,6 +97,8 @@ export function LocalApp() {
   const data = useLocalData();
   const [section, setSection] = useState<Section>(route);
   const [error, setError] = useState("");
+  const [financeTarget, setFinanceTarget] = useState<FinanceDestination | LedgerKind | "transactions" | undefined>();
+  function openFinance(target: FinanceDestination | LedgerKind | "transactions") { setFinanceTarget(target); navigate("Finance"); }
   useEffect(() => {
     const change = () => { setSection(route()); setError(""); };
     window.addEventListener("hashchange", change);
@@ -102,16 +109,16 @@ export function LocalApp() {
     catch (value) { setError(value instanceof Error ? value.message : "The local operation could not be completed."); }
   }
   const nav = (mobile = false) => <nav className={mobile ? "local-mobile-nav" : "sidebar-nav"} aria-label="LifeOS sections">
-    {sections.map((item) => <button key={item} type="button" className={`nav-link${section === item ? " active" : ""}`} aria-current={section === item ? "page" : undefined} onClick={() => navigate(item)}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
+    {sections.map((item) => <button key={item} type="button" className={`nav-link${section === item ? " active" : ""}`} aria-current={section === item ? "page" : undefined} onClick={() => { setFinanceTarget(undefined); navigate(item); }}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
   </nav>;
   return <main className="app-shell">
     <aside className="sidebar"><div className="brand"><span className="brand-mark">L</span><span>LifeOS</span></div>{nav()}<p className="sidebar-note">A little more clarity, every day.</p></aside>
     <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><span className="local-indicator">Local workspace</span></header>{nav(true)}
       <div className="page-content">
         {(error || localLoadError()) && <p className="tasks-error" role="alert">{error || localLoadError()}</p>}
-        {section === "Home" && <Home data={data} />}
+        {section === "Home" && <Home data={data} onFinance={openFinance} />}
         {(["Tasks", "Calendar", "Notes"] as string[]).includes(section) && <LocalProductivity key={section} section={section as ProductivitySection} data={data} act={act} />}
-        {section === "Finance" && <LocalFinance data={data} act={act} />}
+        {section === "Finance" && <LocalFinance key={financeTarget ?? "overview"} data={data} act={act} initialTarget={financeTarget} />}
         {section === "Search" && <Search data={data} />}
         {section === "Settings" && <Settings act={act} />}
       </div><footer className="app-footer">LifeOS · Local test workspace</footer>

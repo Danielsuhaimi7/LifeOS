@@ -121,6 +121,7 @@ function AppLayout() {
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/finance" element={<FinancePage />} />
+            <Route path="/finance/transactions" element={<FinancePage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

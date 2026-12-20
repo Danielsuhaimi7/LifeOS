@@ -137,7 +137,7 @@ export function FinanceBills({ accounts, categories, onError }: { accounts: Life
     finally { setSaving(false); }
   }
 
-  return <section className="finance-planning" aria-label="Bills and recurring commitments">
+  return <section id="bills" className="finance-planning" aria-label="Bills and recurring commitments">
     <div className="finance-section-heading"><div><p className="text-eyebrow">PLAN YOUR COMMITMENTS</p><h2>Bills &amp; recurring commitments</h2></div><Button onClick={() => setEditor({ bill: null })} variant="secondary">＋ Add bill</Button></div>
     {editor && <BillEditor key={editor.bill?.id ?? "new"} bill={editor.bill} categories={categories} saving={saving} onSave={save} onCancel={() => setEditor(null)} />}
     {paymentEditor && <BillPaymentEditor key={paymentEditor.bill.id} bill={paymentEditor.bill} dueDate={paymentEditor.date} accounts={accounts} categories={categories} saving={saving} onSave={pay} onCancel={() => setPaymentEditor(null)} />}

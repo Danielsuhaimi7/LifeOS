@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { accountBalanceSen } from "../finance/accountBalance";
 import { billToday, firstUnpaidBillOccurrence, validBillDate, type BillFrequency } from "../finance/billSchedule";
@@ -7,13 +7,16 @@ import { savingsProgress, validateSavingsGoal } from "../finance/savingsModel";
 import { assetTypes, assetTypeLabels, parseAssetValue, validateAsset, type AssetType } from "../finance/assetModel";
 import { calculateNetWorth } from "../finance/netWorthModel";
 import { NetWorthSummary } from "../finance/NetWorthSummary";
+import { TransactionLedger } from "../finance/TransactionLedger";
+import type { FinanceDestination } from "../finance/FinanceHomePanel";
+import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, amount, dateLabel, money, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
 import { localId, recordLocalBillPayment, recordLocalRepayment, reverseLocalRepayment, type LocalAccount, type LocalData, type LocalLoan } from "./localModel.ts";
 import { updateLocalData } from "./localStore";
 
-type Tab = "Accounts" | "Activity" | "Bills" | "Loans" | "Savings" | "Assets";
+type Tab = "Accounts" | "Transactions" | "Bills" | "Loans" | "Savings" | "Assets";
 type EditorKind = "account" | "transaction" | "bill" | "billPayment" | "loan" | "repayment" | "goal" | "contribution" | "asset";
-const tabs: Tab[] = ["Accounts", "Activity", "Bills", "Loans", "Savings", "Assets"];
+const tabs: Tab[] = ["Accounts", "Transactions", "Bills", "Loans", "Savings", "Assets"];
 const nameField: Field = { name: "name", label: "Name", required: true, maxLength: 80 };
 const amountField: Field = { name: "amount", label: "Amount (MYR)", type: "number", required: true };
 const dateField: Field = { name: "date", label: "Date", type: "date", required: true };
@@ -22,9 +25,14 @@ const fixed = (sen: number) => (sen / 100).toFixed(2);
 function required(value: string) { if (!value.trim()) throw new Error("Enter a name."); return value.trim(); }
 function date(value: string) { if (!validBillDate(value)) throw new Error("Choose a valid date."); return value; }
 
-export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
-  const [tab, setTab] = useState<Tab>("Accounts");
-  const [editor, setEditor] = useState<{ kind: EditorKind; id: string } | null>(null);
+export function LocalFinance({ data, act, initialTarget }: { data: LocalData; act: Action; initialTarget?: FinanceDestination | LedgerKind | "transactions" }) {
+  const quickKind = initialTarget === "income" || initialTarget === "expense" || initialTarget === "transfer" ? initialTarget : undefined;
+  const [tab, setTab] = useState<Tab>(quickKind || initialTarget === "transactions" ? "Transactions" : initialTarget === "bills" ? "Bills" : initialTarget === "savings" ? "Savings" : "Accounts");
+  const [newKind, setNewKind] = useState<LedgerKind>(quickKind ?? "expense");
+  const [editor, setEditor] = useState<{ kind: EditorKind; id: string } | null>(quickKind && data.accounts.some((item) => !item.archived) ? { kind: "transaction", id: "new" } : null);
+  useEffect(() => {
+    if (initialTarget === "net-worth") document.getElementById("net-worth")?.scrollIntoView();
+  }, [initialTarget]);
   const activeAccounts = data.accounts.filter((item) => !item.archived);
   const accountOptions = activeAccounts.map((item) => ({ value: item.id, label: item.name }));
   const accountField: Field = { name: "accountId", label: "Account", type: "select", required: true, options: accountOptions };
@@ -35,7 +43,7 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
   const loan = editor && ["loan", "repayment"].includes(editor.kind) ? data.loans.find((item) => item.id === editor.id) : undefined;
   const goal = editor && ["goal", "contribution"].includes(editor.kind) ? data.goals.find((item) => item.id === editor.id) : undefined;
   const asset = editor?.kind === "asset" ? data.assets.find((item) => item.id === editor.id) : undefined;
-  function open(kind: EditorKind, id = "new") { setEditor({ kind, id }); }
+  function open(kind: EditorKind, id = "new", transactionKind: LedgerKind = "expense") { setNewKind(transactionKind); setEditor({ kind, id }); }
   function switchTab(next: Tab) { setTab(next); setEditor(null); }
 
   function editorFields(): Field[] {
@@ -61,7 +69,7 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
     if (goal) return { ...base, name: goal.name, target: fixed(goal.targetSen), targetDate: goal.targetDate ?? "" };
     if (asset) return { ...base, name: asset.name, type: asset.type, value: fixed(asset.valueSen), valuedOn: asset.valuedOn, note: asset.note ?? "" };
     if (editor?.kind === "asset") return { ...base, type: "property", valuedOn: billToday() };
-    return { ...base, type: "bank", opening: "0.00", kind: "expense", frequency: editor?.kind === "loan" ? "monthly" : "once", dueDate: billToday(), nextDueDate: billToday() };
+    return { ...base, type: "bank", opening: "0.00", kind: newKind, frequency: editor?.kind === "loan" ? "monthly" : "once", dueDate: billToday(), nextDueDate: billToday() };
   }
   function save(values: Values) {
     if (!editor) return;
@@ -155,14 +163,23 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
       target.savedSen -= item.amountSen; removeRecord(draft.contributions, id);
     }));
   }
-  const kind = ({ Accounts: "account", Activity: "transaction", Bills: "bill", Loans: "loan", Savings: "goal", Assets: "asset" } as const)[tab];
+  const kind = ({ Accounts: "account", Transactions: "transaction", Bills: "bill", Loans: "loan", Savings: "goal", Assets: "asset" } as const)[tab];
+  const ledger: LedgerEntry[] = data.transactions.map((item) => ({
+    id: item.id, kind: item.kind, amountSen: item.amountSen, date: item.date, category: item.category || (item.kind === "transfer" ? "Transfer" : "Uncategorized"),
+    account: accountName(item.accountId), memo: item.memo, linked: Boolean(item.linked),
+  }));
   return <div className="finance-page">
-    <LocalHeading eyebrow="A CLEAR VIEW OF YOUR MONEY" title="Finance" description="Track accounts, activity and financial plans."
-      action={<Button onClick={() => open(kind)} variant="primary">＋ Add {kind}</Button>} />
-    <NetWorthSummary worth={calculateNetWorth(data.accounts, data.transactions, data.assets, data.loans)} />
+    {tab !== "Transactions" && <LocalHeading eyebrow="A CLEAR VIEW OF YOUR MONEY" title="Finance" description="Track accounts, transactions and financial plans."
+      action={<Button onClick={() => open(kind)} variant="primary">＋ Add {kind}</Button>} />}
+    {tab !== "Transactions" && <div id="net-worth"><NetWorthSummary worth={calculateNetWorth(data.accounts, data.transactions, data.assets, data.loans)} /></div>}
     <div className="finance-category-actions">{tabs.map((item) => <Button key={item} onClick={() => switchTab(item)} variant={tab === item ? "secondary" : "ghost"}>{item}</Button>)}</div>
     {editor && <LocalEditor key={`${editor.kind}-${editor.id}`} title={`${editor.id === "new" ? "Add" : ["billPayment", "repayment", "contribution"].includes(editor.kind) ? "Record" : "Edit"} ${editor.kind}`} fields={editorFields()} initial={initial()} onSave={save} onCancel={() => setEditor(null)} />}
-    <h2>{tab}</h2>
+    {tab !== "Transactions" && <h2>{tab}</h2>}
+    {tab === "Transactions" && <TransactionLedger entries={ledger} canAdd={activeAccounts.length > 0} onAdd={(kind) => open("transaction", "new", kind)} actions={(entry) => {
+      const item = data.transactions.find((transaction) => transaction.id === entry.id);
+      return !item || item.linked ? <span>Linked payment</span> : <RecordActions onEdit={() => open("transaction", item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.transactions, item.id)))} />;
+    }} />}
+    {tab === "Transactions" && !activeAccounts.length && <p className="account-privacy-note">Add an active account in Accounts before recording a transaction.</p>}
     {tab === "Assets" && <p className="account-privacy-note">Enter your own valuations for assets not already tracked in Accounts.</p>}
     <div className="preview-cards">
       {tab === "Assets" && (data.assets.length ? data.assets.map((item) => <LocalRow key={item.id} title={item.name} detail={`${assetTypeLabels[item.type]} · ${money(item.valueSen)} · ${dateLabel(item.valuedOn)}${item.archived ? " · Archived" : ""}`}>
@@ -171,9 +188,6 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
       {tab === "Accounts" && (data.accounts.length ? data.accounts.map((item) => <LocalRow key={item.id} title={item.name} detail={`${money(accountBalanceSen(item.id, item.type, item.openingBalanceSen, data.transactions))} · ${item.type}${item.archived ? " · Archived" : ""}`}>
         <RecordActions onEdit={() => open("account", item.id)} /><Button onClick={() => toggle("accounts", item.id)} variant="ghost">{item.archived ? "Restore" : "Archive"}</Button>
       </LocalRow>) : <LocalEmpty>Add an account to record transactions.</LocalEmpty>)}
-      {tab === "Activity" && (data.transactions.length ? [...data.transactions].sort((a, b) => b.date.localeCompare(a.date)).map((item) => <LocalRow key={item.id} title={`${item.kind} · ${money(item.amountSen)}`} detail={`${dateLabel(item.date)} · ${accountName(item.accountId)}${item.toAccountId ? ` → ${accountName(item.toAccountId)}` : ""} · ${item.category || item.memo}`}>
-        {item.linked ? <span>Linked {item.linked} payment</span> : <RecordActions onEdit={() => open("transaction", item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.transactions, item.id)))} />}
-      </LocalRow>) : <LocalEmpty>No transactions yet.</LocalEmpty>)}
       {tab === "Bills" && (data.bills.length ? data.bills.map((item) => {
         const payments = data.billPayments.filter((payment) => payment.billId === item.id);
         const next = firstUnpaidBillOccurrence(item.dueDate, item.frequency, new Set(payments.map((payment) => payment.dueDate)));
