@@ -252,7 +252,7 @@ export function FinancePage() {
   }
 
   return <div className="finance-page">
-    <header className="finance-heading"><div><p className="text-eyebrow">A CLEAR VIEW OF YOUR MONEY</p><h1 className="heading-display">Finance</h1><p className="text-body">Track your accounts, income, and spending.</p></div><div className="finance-header-actions"><Button disabled={activeAccounts.length === 0} onClick={() => openTransactionEditor()} variant="secondary">＋ Transaction</Button><Button onClick={openCreate} variant="primary">＋ Add account</Button></div></header>
+    <header className="finance-heading"><div><p className="text-eyebrow">A CLEAR VIEW OF YOUR MONEY</p><h1 className="heading-display">Finance</h1><p className="text-body">Track your accounts, income, and spending.</p></div><div className="finance-header-actions"><NavLink className="button button--secondary" to="/finance/reports">Reports</NavLink><Button disabled={activeAccounts.length === 0} onClick={() => openTransactionEditor()} variant="secondary">＋ Transaction</Button><Button onClick={openCreate} variant="primary">＋ Add account</Button></div></header>
     {error && <p className="tasks-error" role="alert">{error}</p>}
     {editorOpen && <AccountEditor key={editing?.id ?? "new-account"} account={editing} saving={saving} onSave={save} onCancel={() => { setEditorOpen(false); setEditing(null); }} />}
     {transactionEditorOpen && <TransactionEditor key={editingTransaction?.id ?? "new-transaction"} accounts={editingTransaction ? accounts : activeAccounts} categories={categories} transaction={editingTransaction} initialKind={initialKind} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}

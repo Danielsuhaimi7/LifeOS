@@ -19,6 +19,7 @@ import { NotesPage } from "./notes/NotesPage";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { SearchPage } from "./search/SearchPage";
 import { FinancePage } from "./finance/FinancePage";
+import { FinanceReportsPage } from "./finance/FinanceReportsPage";
 import { SettingsPage } from "./settings/SettingsPage";
 
 type NavigationItem = {
@@ -122,6 +123,7 @@ function AppLayout() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/finance/transactions" element={<FinancePage />} />
+            <Route path="/finance/reports" element={<FinanceReportsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

@@ -15,3 +15,10 @@ Tasks and recurring tasks; calendar and appointments; notes and checklists; acco
 ## Cost and delivery
 Target RM0/month. Check free-tier limits and reminder feasibility before enabling cloud services. Paid services require explicit approval. Build one ticket at a time.
 
+## Financial reports
+
+LOS-027 adds Finance reports for a selected date range. Reports show income,
+expenses, net cash flow, category breakdowns, monthly trends and recorded loan
+repayment details. Transfers are excluded from cash flow. Repayments appear
+in expense totals when recorded and are also shown separately for reference.
+

@@ -10,13 +10,14 @@ import { NetWorthSummary } from "../finance/NetWorthSummary";
 import { TransactionLedger } from "../finance/TransactionLedger";
 import type { FinanceDestination } from "../finance/FinanceHomePanel";
 import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
+import { FinancialReport } from "../finance/FinancialReport";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, amount, dateLabel, money, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
 import { localId, recordLocalBillPayment, recordLocalRepayment, reverseLocalRepayment, type LocalAccount, type LocalData, type LocalLoan } from "./localModel.ts";
 import { updateLocalData } from "./localStore";
 
-type Tab = "Accounts" | "Transactions" | "Bills" | "Loans" | "Savings" | "Assets";
+type Tab = "Accounts" | "Transactions" | "Bills" | "Loans" | "Savings" | "Assets" | "Reports";
 type EditorKind = "account" | "transaction" | "bill" | "billPayment" | "loan" | "repayment" | "goal" | "contribution" | "asset";
-const tabs: Tab[] = ["Accounts", "Transactions", "Bills", "Loans", "Savings", "Assets"];
+const tabs: Tab[] = ["Accounts", "Transactions", "Bills", "Loans", "Savings", "Assets", "Reports"];
 const nameField: Field = { name: "name", label: "Name", required: true, maxLength: 80 };
 const amountField: Field = { name: "amount", label: "Amount (MYR)", type: "number", required: true };
 const dateField: Field = { name: "date", label: "Date", type: "date", required: true };
@@ -163,18 +164,22 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
       target.savedSen -= item.amountSen; removeRecord(draft.contributions, id);
     }));
   }
-  const kind = ({ Accounts: "account", Transactions: "transaction", Bills: "bill", Loans: "loan", Savings: "goal", Assets: "asset" } as const)[tab];
+  const kind = ({ Accounts: "account", Transactions: "transaction", Bills: "bill", Loans: "loan", Savings: "goal", Assets: "asset", Reports: null } as const)[tab];
   const ledger: LedgerEntry[] = data.transactions.map((item) => ({
     id: item.id, kind: item.kind, amountSen: item.amountSen, date: item.date, category: item.category || (item.kind === "transfer" ? "Transfer" : "Uncategorized"),
     account: accountName(item.accountId), memo: item.memo, linked: Boolean(item.linked),
   }));
   return <div className="finance-page">
-    {tab !== "Transactions" && <LocalHeading eyebrow="A CLEAR VIEW OF YOUR MONEY" title="Finance" description="Track accounts, transactions and financial plans."
-      action={<Button onClick={() => open(kind)} variant="primary">＋ Add {kind}</Button>} />}
-    {tab !== "Transactions" && <div id="net-worth"><NetWorthSummary worth={calculateNetWorth(data.accounts, data.transactions, data.assets, data.loans)} /></div>}
+    {tab !== "Transactions" && tab !== "Reports" && <LocalHeading eyebrow="A CLEAR VIEW OF YOUR MONEY" title="Finance" description="Track accounts, transactions and financial plans."
+      action={kind && <Button onClick={() => open(kind)} variant="primary">＋ Add {kind}</Button>} />}
+    {tab !== "Transactions" && tab !== "Reports" && <div id="net-worth"><NetWorthSummary worth={calculateNetWorth(data.accounts, data.transactions, data.assets, data.loans)} /></div>}
     <div className="finance-category-actions">{tabs.map((item) => <Button key={item} onClick={() => switchTab(item)} variant={tab === item ? "secondary" : "ghost"}>{item}</Button>)}</div>
     {editor && <LocalEditor key={`${editor.kind}-${editor.id}`} title={`${editor.id === "new" ? "Add" : ["billPayment", "repayment", "contribution"].includes(editor.kind) ? "Record" : "Edit"} ${editor.kind}`} fields={editorFields()} initial={initial()} onSave={save} onCancel={() => setEditor(null)} />}
-    {tab !== "Transactions" && <h2>{tab}</h2>}
+    {tab === "Reports" && <FinancialReport transactions={ledger} repayments={data.repayments.map((item) => ({
+      id: item.id, loanName: data.loans.find((loan) => loan.id === item.loanId)?.name ?? "Loan",
+      date: item.date, amountSen: item.amountSen, principalSen: item.principalSen,
+    }))} />}
+    {tab !== "Transactions" && tab !== "Reports" && <h2>{tab}</h2>}
     {tab === "Transactions" && <TransactionLedger entries={ledger} canAdd={activeAccounts.length > 0} onAdd={(kind) => open("transaction", "new", kind)} actions={(entry) => {
       const item = data.transactions.find((transaction) => transaction.id === entry.id);
       return !item || item.linked ? <span>Linked payment</span> : <RecordActions onEdit={() => open("transaction", item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.transactions, item.id)))} />;
