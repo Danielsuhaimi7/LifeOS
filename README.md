@@ -17,6 +17,20 @@ From the repository root:
 - Build: npm run build
 - Typecheck: npm run typecheck
 
+## Local test workspace
+
+Run `npm run dev:local` from the repository root and open
+`http://127.0.0.1:5180/`.
+
+This separate workspace uses LifeOS components and finance calculations with
+locally stored test records. It includes tasks, appointments, notes, finance,
+search, and settings. It starts empty and does not sync with Firebase.
+Records belong to the browser profile and origin used to open the workspace.
+Use Settings to export or import a JSON copy before clearing browser data.
+
+The Firebase-connected app remains available through `npm run dev`.
+The local workspace has its own screens and may differ from the connected app.
+
 ## Layout
 - frontend/ — React, TypeScript, and Vite web app
 - backend/ — Firestore rules and indexes

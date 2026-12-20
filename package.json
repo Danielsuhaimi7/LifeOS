@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "npm --prefix frontend run dev",
+    "dev:local": "npm --prefix frontend run dev:local",
     "build": "npm --prefix frontend run build",
     "typecheck": "npm --prefix frontend run typecheck"
   }
