@@ -4,6 +4,7 @@ import { availableFunds, FinanceHomePanel, RecentTransactions, type FinanceDesti
 import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
 import { billToday } from "../finance/billSchedule";
 import { LocalFinance } from "./LocalFinance";
+import { LocalQuickAdd } from "./LocalQuickAdd";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
 import { LocalEmpty, LocalHeading, LocalRow, dateLabel, money } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
@@ -32,10 +33,10 @@ function Home({ data, onFinance }: { data: LocalData; onFinance: (target: Financ
   }));
   const day = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   return <div className="dashboard-page">
-    <LocalHeading eyebrow={day.toUpperCase()} title="Your day." description="Your day, at a glance." action={<Button onClick={() => navigate("Tasks")} variant="primary">＋ New task</Button>} />
+    <LocalHeading eyebrow={day.toUpperCase()} title="Your day." description="Your day, at a glance." />
     <section className="dashboard-summary">{[["✓", "Tasks today", tasks.length], ["◷", "Appointments today", appointments.length], ["↗", "Overdue tasks", overdue.length]].map(([icon, label, count]) => <Card className="dashboard-summary-card" key={label}><span className="dashboard-summary-icon">{icon}</span><div><span>{label}</span><strong>{count}</strong><small>Local workspace</small></div></Card>)}</section>
     <FinanceHomePanel available={availableFunds(data.accounts, data.transactions)} income={income} expense={expenses}
-      onQuick={onFinance} onSection={onFinance} onFinance={() => navigate("Finance")} />
+      accounts={data.accounts} transactions={data.transactions} onSection={onFinance} onFinance={() => navigate("Finance")} />
     <div className="dashboard-content-grid"><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><Button onClick={() => navigate("Tasks")} variant="ghost">View all</Button></div>
       {tasks.length ? <Card className="dashboard-task-list" padding="compact">{tasks.map((task) => <div className="dashboard-task-row" key={task.id}><span>○</span><div><strong>{task.title}</strong><span>{task.priority}</span></div></div>)}</Card> : <LocalEmpty>No tasks due today. Add one from Tasks.</LocalEmpty>}
     </section><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><Button onClick={() => navigate("Calendar")} variant="ghost">Calendar</Button></div>
@@ -113,7 +114,7 @@ export function LocalApp() {
   </nav>;
   return <main className="app-shell">
     <aside className="sidebar"><div className="brand"><span className="brand-mark">L</span><span>LifeOS</span></div>{nav()}<p className="sidebar-note">A little more clarity, every day.</p></aside>
-    <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><span className="local-indicator">Local workspace</span></header>{nav(true)}
+    <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><div className="account-actions"><span className="local-indicator">Local workspace</span><LocalQuickAdd data={data} /></div></header>{nav(true)}
       <div className="page-content">
         {(error || localLoadError()) && <p className="tasks-error" role="alert">{error || localLoadError()}</p>}
         {section === "Home" && <Home data={data} onFinance={openFinance} />}

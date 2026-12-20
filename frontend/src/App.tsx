@@ -7,6 +7,7 @@ import {
   useLocation,
 } from "react-router";
 import { Button } from "./components/ui";
+import { ConnectedQuickAdd } from "./components/ConnectedQuickAdd";
 import {
   AuthLoadingPage,
   FirebaseSetupPage,
@@ -100,6 +101,7 @@ function AppLayout() {
         <header className="topbar">
           <span className="text-eyebrow">YOUR PERSONAL SPACE</span>
           <div className="account-actions">
+            <ConnectedQuickAdd />
             <NavLink aria-label="Search LifeOS" className={({ isActive }) => isActive ? "topbar-search is-active" : "topbar-search"} to="/search"><span aria-hidden="true">⌕</span><span>Search</span></NavLink>
             {user?.displayName && <span className="account-name">{user.displayName}</span>}
             <Button

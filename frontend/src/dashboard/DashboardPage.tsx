@@ -125,7 +125,7 @@ export function DashboardPage() {
 
   const displayName = user?.displayName?.trim().split(/\s+/)[0];
   return <div className="dashboard-page">
-    <header className="dashboard-heading"><div><p className="text-eyebrow">{dayLabel(today).toUpperCase()}</p><h1 className="heading-display">{greeting()}{displayName ? `, ${displayName}` : ""}.</h1><p className="text-body">Your day, at a glance.</p></div><NavLink className="button button--primary" to="/tasks">＋ New task</NavLink></header>
+    <header className="dashboard-heading"><div><p className="text-eyebrow">{dayLabel(today).toUpperCase()}</p><h1 className="heading-display">{greeting()}{displayName ? `, ${displayName}` : ""}.</h1><p className="text-body">Your day, at a glance.</p></div></header>
     {error && <p className="tasks-error" role="alert">{error}</p>}
     {undoTask && <div className="task-undo" role="status"><span>Task completed</span><Button onClick={() => void undoCompletion()} variant="ghost">Undo</Button></div>}
     <section className="dashboard-summary" aria-label="Today's summary">
@@ -135,8 +135,7 @@ export function DashboardPage() {
     </section>
 
     {financeLoading || financeUnavailable ? <section className="dashboard-finance-overview"><h2>Finance overview</h2><p>{financeLoading ? "Loading finance overview…" : "Finance overview is unavailable."}</p></section> :
-      <FinanceHomePanel available={available} income={monthIncomeSen} expense={monthExpenseSen}
-        onQuick={(kind) => navigate(`/finance/transactions?type=${kind}`)}
+      <FinanceHomePanel available={available} income={monthIncomeSen} expense={monthExpenseSen} accounts={accounts} transactions={transactions}
         onSection={(section) => navigate(`/finance#${section}`)} onFinance={() => navigate("/finance")} />}
 
     <div className="dashboard-content-grid">
@@ -150,6 +149,5 @@ export function DashboardPage() {
     </div>
     {!financeLoading && !financeUnavailable && <RecentTransactions entries={ledger} onOpen={() => navigate("/finance/transactions")} />}
 
-    <section className="dashboard-quick-actions" aria-label="Quick actions"><div><p className="text-eyebrow">A FEW SHORTCUTS</p><h2>What would you like to do?</h2></div><div className="dashboard-action-links"><NavLink to="/tasks"><span aria-hidden="true">＋</span><strong>Add a task</strong></NavLink><NavLink to="/calendar"><span aria-hidden="true">◷</span><strong>Plan an appointment</strong></NavLink><NavLink to="/notes"><span aria-hidden="true">✎</span><strong>Write a note</strong></NavLink></div></section>
   </div>;
 }

@@ -38,7 +38,7 @@ function dateToday() {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
-function TransactionEditor({ accounts, categories, transaction, initialKind, saving, onSave, onCancel }: {
+export function TransactionEditor({ accounts, categories, transaction, initialKind, saving, onSave, onCancel }: {
   accounts: LifeAccount[]; categories: LifeCategory[]; transaction: LifeTransaction | null; saving: boolean;
   initialKind: TransactionKind;
   onSave: (input: TransactionInput) => Promise<void>; onCancel: () => void;

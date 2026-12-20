@@ -39,7 +39,7 @@ function errorMessage(error: unknown) {
 type FormState = { title: string; details: string; location: string; start: string; end: string; allDay: boolean; taskId: string };
 function blankForm(day: string): FormState { return { title: "", details: "", location: "", start: `${day}T09:00`, end: `${day}T10:00`, allDay: false, taskId: "" }; }
 
-function AppointmentEditor({ appointment, day, tasks, appointments, saving, onSave, onDelete, onCancel }: {
+export function AppointmentEditor({ appointment, day, tasks, appointments, saving, onSave, onDelete, onCancel }: {
   appointment: Appointment | null; day: string; tasks: LifeTask[]; appointments: Appointment[]; saving: boolean;
   onSave: (input: AppointmentInput, id?: string) => Promise<void>; onDelete: (id: string) => Promise<void>; onCancel: () => void;
 }) {

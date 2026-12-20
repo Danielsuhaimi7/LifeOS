@@ -109,7 +109,7 @@ function statusLabel(status: TaskStatus): string {
   }
 }
 
-function TaskEditor({
+export function TaskEditor({
   initialTask,
   initialSeries,
   saving,
