@@ -1,6 +1,6 @@
 # Firebase local setup
 
-LOS-004 adds Firebase Authentication with Google sign-in. The LifeOS Firebase project already has its web app and Google provider enabled, and LOS-005 provisions an empty Standard Firestore database in Singapore. The repository intentionally contains no Firebase project selection or credentials. Keep project values in local ignored files. Use the setup steps below only when configuring another local environment or Firebase project.
+LOS-004 adds Firebase Authentication integration with Google sign-in. Connect your own Firebase project and web app before running the full UI. The repository contains no project selection or local configuration. Keep project values in local ignored files.
 
 ## 1. Create the Firebase web app
 

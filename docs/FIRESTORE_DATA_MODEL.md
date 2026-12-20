@@ -17,6 +17,7 @@ LOS-005 establishes the first owner-private data contract for the Firebase proje
 /users/{uid}/transactions/{transactionId}
 /users/{uid}/bills/{billId}
 /users/{uid}/billPayments/{billId}_{dueDate}
+/users/{uid}/loans/{loanId}
 ```
 
 The authenticated Firebase UID is the owner key in the path. The private profile also stores `ownerUid` and rules require it to match the path. Child records omit duplicate UID fields: their parent path is the canonical owner boundary. Every child operation requires the parent profile to exist. The profile cannot be deleted from the client because Firestore does not cascade-delete its subcollections.
@@ -65,6 +66,12 @@ Bills can be edited, archived, and restored. The first due date remains the outs
 Recording a payment creates an expense transaction and a bill payment record together. The payment stores the bill ID, scheduled due date, actual payment date, amount in sen, account ID, transaction ID, and creation timestamp. The expense stores a `billPaymentId` reference. A bill retains `hasPayments` once a payment has been recorded, keeping its original schedule fixed.
 
 The payment ID combines the bill ID and due date to identify one payment per occurrence. Reversing a payment removes its linked expense and payment record together and reopens that occurrence. Corrections can be recorded by reversing and entering the payment again. Live persistence remains unverified.
+
+## LOS-021 loan management
+
+Each loan stores a name, optional lender, original and outstanding principal in integer sen, installment amount in integer sen, payment frequency, next due date, optional payment account ID, archived state, and timestamps. Frequency can be weekly, monthly, or yearly. The outstanding principal cannot exceed the original principal.
+
+The Finance page shows active outstanding principal, loan status, and installment details. Loan records can be edited, archived, and restored. Repayment processing and automatic balance updates are planned for LOS-022. Live persistence remains unverified.
 
 ## Validation and write conventions
 

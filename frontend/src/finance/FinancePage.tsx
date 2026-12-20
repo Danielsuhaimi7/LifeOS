@@ -7,6 +7,7 @@ import { saveAccount, setAccountArchived, subscribeToAccounts, type AccountInput
 import { accountBalanceSen, createTransaction, deleteTransaction, subscribeToCategories, subscribeToTransactions, updateTransaction, type LifeCategory, type LifeTransaction, type TransactionInput, type TransactionKind } from "./transactionRepository";
 import { FinancePlanning } from "./FinancePlanning";
 import { FinanceBills } from "./FinanceBills";
+import { FinanceLoans } from "./FinanceLoans";
 
 const accountTypeLabels: Record<AccountType, string> = {
   cash: "Cash", bank: "Bank", investment: "Investment", creditCard: "Credit card", other: "Other asset",
@@ -212,6 +213,7 @@ export function FinancePage() {
       {loading ? <Card className="finance-empty"><p>Loading your accounts…</p></Card> : activeAccounts.length === 0 ? <Card className="finance-empty"><span aria-hidden="true">◇</span><h3>No accounts yet</h3><p>Add a cash, bank, investment, credit card, or other asset account to get started.</p><Button onClick={openCreate} variant="secondary">Add your first account</Button></Card> : <div className="finance-account-list">{activeAccounts.map(renderAccount)}</div>}
     </section>
     {!loading && <FinanceBills accounts={accounts} categories={categories} onError={handlePlanningError} />}
+    {!loading && <FinanceLoans accounts={accounts} onError={handlePlanningError} />}
     {!loading && <FinancePlanning categories={categories} transactions={transactions} onError={handlePlanningError} />}
     <section className="finance-account-section"><div className="finance-section-heading"><div><p className="text-eyebrow">INCOME AND SPENDING</p><h2>Recent activity</h2></div><Button disabled={activeAccounts.length === 0} onClick={() => openTransactionEditor()} variant="ghost">＋ Record transaction</Button></div>
       {loading ? <Card className="finance-empty"><p>Loading activity…</p></Card> : recentTransactions.length === 0 ? <Card className="finance-empty finance-empty--compact"><p>Your transactions will appear here.</p>{activeAccounts.length > 0 && <Button onClick={() => openTransactionEditor()} variant="secondary">Record your first transaction</Button>}</Card> : <div className="finance-transaction-list">{recentTransactions.map((transaction) => {
