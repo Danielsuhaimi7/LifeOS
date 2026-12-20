@@ -6,7 +6,7 @@ import { LocalFinance } from "./LocalFinance";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
 import { LocalEmpty, LocalHeading, LocalRow, dateLabel, money } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
-import { isLocalData, localLoadError, rawLocalData, replaceLocalData, useLocalData } from "./localStore";
+import { isLocalData, localLoadError, migrateLocalData, rawLocalData, replaceLocalData, useLocalData } from "./localStore";
 
 const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Search", "Settings"] as const;
 type Section = typeof sections[number];
@@ -50,6 +50,7 @@ function Search({ data }: { data: LocalData }) {
     ...data.bills.map((item) => ({ title: item.name, section: "Finance" as const, detail: dateLabel(item.dueDate) })),
     ...data.loans.map((item) => ({ title: item.name, section: "Finance" as const, detail: "Loan" })),
     ...data.goals.map((item) => ({ title: item.name, section: "Finance" as const, detail: "Savings goal" })),
+    ...data.assets.map((item) => ({ title: item.name, section: "Finance" as const, detail: "Asset" })),
     ...data.transactions.map((item) => ({ title: item.category || item.memo || item.kind, section: "Finance" as const, detail: `${dateLabel(item.date)} · ${money(item.amountSen)}` })),
   ];
   const results = query.trim() ? entries.filter((item) => `${item.title} ${item.detail}`.toLowerCase().includes(query.trim().toLowerCase())) : [];
@@ -71,7 +72,7 @@ function Settings({ act }: { act: (operation: () => void) => void }) {
   async function importData(file?: File) {
     if (!file) return;
     try {
-      const parsed: unknown = JSON.parse(await file.text());
+      const parsed = migrateLocalData(JSON.parse(await file.text()));
       if (!isLocalData(parsed)) throw new Error("This is not a recognized LifeOS workspace file.");
       if (window.confirm("Replace all local workspace records with this file?")) replaceLocalData(parsed);
     } catch (error) { window.alert(error instanceof Error ? error.message : "Could not import the file."); }

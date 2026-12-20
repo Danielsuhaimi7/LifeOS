@@ -90,6 +90,12 @@ Savings goals store a name, target amount in integer sen, optional target date, 
 
 Recording or reversing a contribution updates the goal balance and contribution record together. Contributions track progress only and do not move money between accounts. Goals can be edited, archived, and restored. Live persistence remains unverified.
 
+## LOS-024 manually valued assets
+
+An asset stores a name, type (property, vehicle, investment, or other), estimated value in integer sen, valuation date, optional note, archived state, and timestamps. Assets are entered and updated manually. They are intended for items whose value is not already represented by an account.
+
+The Finance page supports adding, editing, archiving, and restoring assets. The local test workspace also supports these actions. Net worth aggregation remains planned for LOS-025. Live persistence remains unverified.
+
 ## Validation and write conventions
 
 - Firestore Rules allow only the fields listed for each document and enforce required fields, types, string lengths, enum values, integer ranges, and business constraints on both create and update.

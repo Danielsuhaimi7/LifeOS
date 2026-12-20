@@ -2,6 +2,7 @@ import { billOccurrenceDate, firstUnpaidBillOccurrence, validBillDate, type Bill
 import { planLoanRepayment } from "../finance/loanRepaymentModel.ts";
 import { validateLoan, type LoanInput } from "../finance/loanModel.ts";
 import { validateSavingsGoal, type SavingsGoalInput } from "../finance/savingsModel.ts";
+import { type AssetInput } from "../finance/assetModel.ts";
 
 export type LocalTask = { id: string; title: string; description: string; dueDate: string; priority: "low" | "normal" | "high"; done: boolean; repeat: "none" | "daily" | "weekly" | "monthly"; anchor: string; index: number };
 export type LocalAppointment = { id: string; title: string; date: string; start: string; end: string; location: string; details: string };
@@ -14,15 +15,16 @@ export type LocalLoan = LoanInput & { id: string; scheduleAnchorDate?: string | 
 export type LocalRepayment = { id: string; loanId: string; transactionId: string; amountSen: number; principalSen: number; date: string; previousLoan: LocalLoan };
 export type LocalGoal = SavingsGoalInput & { id: string; savedSen: number };
 export type LocalContribution = { id: string; goalId: string; amountSen: number; date: string; note: string };
+export type LocalAsset = AssetInput & { id: string };
 export type LocalData = {
   version: 1;
   tasks: LocalTask[]; appointments: LocalAppointment[]; notes: LocalNote[];
   accounts: LocalAccount[]; transactions: LocalTransaction[]; bills: LocalBill[]; billPayments: LocalBillPayment[];
-  loans: LocalLoan[]; repayments: LocalRepayment[]; goals: LocalGoal[]; contributions: LocalContribution[];
+  loans: LocalLoan[]; repayments: LocalRepayment[]; goals: LocalGoal[]; contributions: LocalContribution[]; assets: LocalAsset[];
 };
 
 export function emptyLocalData(): LocalData {
-  return { version: 1, tasks: [], appointments: [], notes: [], accounts: [], transactions: [], bills: [], billPayments: [], loans: [], repayments: [], goals: [], contributions: [] };
+  return { version: 1, tasks: [], appointments: [], notes: [], accounts: [], transactions: [], bills: [], billPayments: [], loans: [], repayments: [], goals: [], contributions: [], assets: [] };
 }
 
 export function localId() { return crypto.randomUUID(); }

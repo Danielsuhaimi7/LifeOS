@@ -4,13 +4,14 @@ import { accountBalanceSen } from "../finance/accountBalance";
 import { billToday, firstUnpaidBillOccurrence, validBillDate, type BillFrequency } from "../finance/billSchedule";
 import { parseLoanAmount, validateLoan } from "../finance/loanModel";
 import { savingsProgress, validateSavingsGoal } from "../finance/savingsModel";
+import { assetTypes, assetTypeLabels, parseAssetValue, validateAsset, type AssetType } from "../finance/assetModel";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, amount, dateLabel, money, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
 import { localId, recordLocalBillPayment, recordLocalRepayment, reverseLocalRepayment, type LocalAccount, type LocalData, type LocalLoan } from "./localModel.ts";
 import { updateLocalData } from "./localStore";
 
-type Tab = "Accounts" | "Activity" | "Bills" | "Loans" | "Savings";
-type EditorKind = "account" | "transaction" | "bill" | "billPayment" | "loan" | "repayment" | "goal" | "contribution";
-const tabs: Tab[] = ["Accounts", "Activity", "Bills", "Loans", "Savings"];
+type Tab = "Accounts" | "Activity" | "Bills" | "Loans" | "Savings" | "Assets";
+type EditorKind = "account" | "transaction" | "bill" | "billPayment" | "loan" | "repayment" | "goal" | "contribution" | "asset";
+const tabs: Tab[] = ["Accounts", "Activity", "Bills", "Loans", "Savings", "Assets"];
 const nameField: Field = { name: "name", label: "Name", required: true, maxLength: 80 };
 const amountField: Field = { name: "amount", label: "Amount (MYR)", type: "number", required: true };
 const dateField: Field = { name: "date", label: "Date", type: "date", required: true };
@@ -31,6 +32,7 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
   const bill = editor && ["bill", "billPayment"].includes(editor.kind) ? data.bills.find((item) => item.id === editor.id) : undefined;
   const loan = editor && ["loan", "repayment"].includes(editor.kind) ? data.loans.find((item) => item.id === editor.id) : undefined;
   const goal = editor && ["goal", "contribution"].includes(editor.kind) ? data.goals.find((item) => item.id === editor.id) : undefined;
+  const asset = editor?.kind === "asset" ? data.assets.find((item) => item.id === editor.id) : undefined;
   function open(kind: EditorKind, id = "new") { setEditor({ kind, id }); }
   function switchTab(next: Tab) { setTab(next); setEditor(null); }
 
@@ -44,6 +46,7 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
       case "repayment": return [amountField, { name: "principal", label: "Principal portion (MYR)", type: "number", required: true }, accountField, dateField];
       case "goal": return [nameField, { name: "target", label: "Target (MYR)", type: "number", required: true }, { name: "targetDate", label: "Target date", type: "date" }];
       case "contribution": return [amountField, dateField, { name: "note", label: "Note", maxLength: 500 }];
+      case "asset": return [nameField, { name: "type", label: "Asset type", type: "select", options: assetTypes.map((type) => ({ value: type, label: assetTypeLabels[type] })) }, { name: "value", label: "Estimated value (MYR)", type: "number", required: true }, { name: "valuedOn", label: "Valuation date", type: "date", required: true }, { name: "note", label: "Note", maxLength: 500 }];
       default: return [];
     }
   }
@@ -54,6 +57,8 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
     if (bill) return { ...base, name: bill.name, amount: fixed(bill.amountSen), dueDate: bill.dueDate, frequency: bill.frequency, category: bill.category };
     if (loan) return { ...base, name: loan.name, lender: loan.lender ?? "", original: fixed(loan.originalPrincipalSen), outstanding: fixed(loan.outstandingPrincipalSen), installment: fixed(loan.installmentSen), amount: fixed(loan.installmentSen), frequency: loan.frequency, nextDueDate: loan.nextDueDate, paymentAccountId: loan.paymentAccountId ?? "", accountId: loan.paymentAccountId && activeAccounts.some((a) => a.id === loan.paymentAccountId) ? loan.paymentAccountId : base.accountId };
     if (goal) return { ...base, name: goal.name, target: fixed(goal.targetSen), targetDate: goal.targetDate ?? "" };
+    if (asset) return { ...base, name: asset.name, type: asset.type, value: fixed(asset.valueSen), valuedOn: asset.valuedOn, note: asset.note ?? "" };
+    if (editor?.kind === "asset") return { ...base, type: "property", valuedOn: billToday() };
     return { ...base, type: "bank", opening: "0.00", kind: "expense", frequency: editor?.kind === "loan" ? "monthly" : "once", dueDate: billToday(), nextDueDate: billToday() };
   }
   function save(values: Values) {
@@ -62,6 +67,15 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
     updateLocalData((draft) => {
       const recordId = id === "new" ? localId() : id;
       switch (kind) {
+        case "asset": {
+          const valueSen = parseAssetValue(values.value);
+          if (valueSen === null) throw new Error("Enter a valid MYR value.");
+          const next = { id: recordId, name: required(values.name), type: values.type as AssetType, valueSen, valuedOn: values.valuedOn, note: values.note.trim() || null, archived: asset?.archived ?? false };
+          const error = validateAsset(next);
+          if (error) throw new Error(error);
+          replaceRecord(draft.assets, next);
+          break;
+        }
         case "account": {
           const opening = Number(values.opening);
           const openingBalanceSen = Math.round(opening * 100);
@@ -119,7 +133,7 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
     });
     setEditor(null);
   }
-  function toggle(collection: "accounts" | "bills" | "loans" | "goals", id: string) {
+  function toggle(collection: "accounts" | "bills" | "loans" | "goals" | "assets", id: string) {
     act(() => updateLocalData((draft) => { const item = draft[collection].find((entry) => entry.id === id); if (item) item.archived = !item.archived; }));
   }
   function reverseBill(id: string) {
@@ -139,14 +153,18 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
       target.savedSen -= item.amountSen; removeRecord(draft.contributions, id);
     }));
   }
-  const kind = ({ Accounts: "account", Activity: "transaction", Bills: "bill", Loans: "loan", Savings: "goal" } as const)[tab];
+  const kind = ({ Accounts: "account", Activity: "transaction", Bills: "bill", Loans: "loan", Savings: "goal", Assets: "asset" } as const)[tab];
   return <div className="finance-page">
     <LocalHeading eyebrow="A CLEAR VIEW OF YOUR MONEY" title="Finance" description="Track accounts, activity and financial plans."
       action={<Button onClick={() => open(kind)} variant="primary">＋ Add {kind}</Button>} />
     <div className="finance-category-actions">{tabs.map((item) => <Button key={item} onClick={() => switchTab(item)} variant={tab === item ? "secondary" : "ghost"}>{item}</Button>)}</div>
     {editor && <LocalEditor key={`${editor.kind}-${editor.id}`} title={`${editor.id === "new" ? "Add" : ["billPayment", "repayment", "contribution"].includes(editor.kind) ? "Record" : "Edit"} ${editor.kind}`} fields={editorFields()} initial={initial()} onSave={save} onCancel={() => setEditor(null)} />}
     <h2>{tab}</h2>
+    {tab === "Assets" && <p className="account-privacy-note">Enter your own valuations for assets not already tracked in Accounts.</p>}
     <div className="preview-cards">
+      {tab === "Assets" && (data.assets.length ? data.assets.map((item) => <LocalRow key={item.id} title={item.name} detail={`${assetTypeLabels[item.type]} · ${money(item.valueSen)} · ${dateLabel(item.valuedOn)}${item.archived ? " · Archived" : ""}`}>
+        <RecordActions onEdit={() => open("asset", item.id)} /><Button onClick={() => toggle("assets", item.id)} variant="ghost">{item.archived ? "Restore" : "Archive"}</Button>
+      </LocalRow>) : <LocalEmpty>No manually valued assets yet.</LocalEmpty>)}
       {tab === "Accounts" && (data.accounts.length ? data.accounts.map((item) => <LocalRow key={item.id} title={item.name} detail={`${money(accountBalanceSen(item.id, item.type, item.openingBalanceSen, data.transactions))} · ${item.type}${item.archived ? " · Archived" : ""}`}>
         <RecordActions onEdit={() => open("account", item.id)} /><Button onClick={() => toggle("accounts", item.id)} variant="ghost">{item.archived ? "Restore" : "Archive"}</Button>
       </LocalRow>) : <LocalEmpty>Add an account to record transactions.</LocalEmpty>)}
