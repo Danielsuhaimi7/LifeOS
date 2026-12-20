@@ -94,7 +94,13 @@ Recording or reversing a contribution updates the goal balance and contribution 
 
 An asset stores a name, type (property, vehicle, investment, or other), estimated value in integer sen, valuation date, optional note, archived state, and timestamps. Assets are entered and updated manually. They are intended for items whose value is not already represented by an account.
 
-The Finance page supports adding, editing, archiving, and restoring assets. The local test workspace also supports these actions. Net worth aggregation remains planned for LOS-025. Live persistence remains unverified.
+The Finance page supports adding, editing, archiving, and restoring assets. The local test workspace also supports these actions. Live persistence remains unverified.
+
+## LOS-025 net worth
+
+Net worth is derived from account balances, active manual asset valuations, credit card balances, and active loan principal. Archived accounts remain included so historical transfers still balance. Archived manual assets and loans are excluded. Savings goals are not counted separately because they track progress without moving money.
+
+The Finance page shows total assets, total liabilities, net worth and a per-item breakdown. No net worth totals are stored.
 
 ## Validation and write conventions
 

@@ -5,6 +5,8 @@ import { billToday, firstUnpaidBillOccurrence, validBillDate, type BillFrequency
 import { parseLoanAmount, validateLoan } from "../finance/loanModel";
 import { savingsProgress, validateSavingsGoal } from "../finance/savingsModel";
 import { assetTypes, assetTypeLabels, parseAssetValue, validateAsset, type AssetType } from "../finance/assetModel";
+import { calculateNetWorth } from "../finance/netWorthModel";
+import { NetWorthSummary } from "../finance/NetWorthSummary";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, amount, dateLabel, money, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
 import { localId, recordLocalBillPayment, recordLocalRepayment, reverseLocalRepayment, type LocalAccount, type LocalData, type LocalLoan } from "./localModel.ts";
 import { updateLocalData } from "./localStore";
@@ -157,6 +159,7 @@ export function LocalFinance({ data, act }: { data: LocalData; act: Action }) {
   return <div className="finance-page">
     <LocalHeading eyebrow="A CLEAR VIEW OF YOUR MONEY" title="Finance" description="Track accounts, activity and financial plans."
       action={<Button onClick={() => open(kind)} variant="primary">＋ Add {kind}</Button>} />
+    <NetWorthSummary worth={calculateNetWorth(data.accounts, data.transactions, data.assets, data.loans)} />
     <div className="finance-category-actions">{tabs.map((item) => <Button key={item} onClick={() => switchTab(item)} variant={tab === item ? "secondary" : "ghost"}>{item}</Button>)}</div>
     {editor && <LocalEditor key={`${editor.kind}-${editor.id}`} title={`${editor.id === "new" ? "Add" : ["billPayment", "repayment", "contribution"].includes(editor.kind) ? "Record" : "Edit"} ${editor.kind}`} fields={editorFields()} initial={initial()} onSave={save} onCancel={() => setEditor(null)} />}
     <h2>{tab}</h2>

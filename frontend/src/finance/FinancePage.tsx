@@ -10,6 +10,7 @@ import { FinanceBills } from "./FinanceBills";
 import { FinanceLoans } from "./FinanceLoans";
 import { FinanceSavings } from "./FinanceSavings";
 import { FinanceAssets } from "./FinanceAssets";
+import { FinanceNetWorth } from "./FinanceNetWorth";
 
 const accountTypeLabels: Record<AccountType, string> = {
   cash: "Cash", bank: "Bank", investment: "Investment", creditCard: "Credit card", other: "Other asset",
@@ -122,6 +123,7 @@ export function FinancePage() {
   const [transactions, setTransactions] = useState<LifeTransaction[]>([]);
   const [categories, setCategories] = useState<LifeCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [balancesUnavailable, setBalancesUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -136,14 +138,16 @@ export function FinancePage() {
     if (!user) { setLoading(false); return; }
     let cancelled = false;
     const stops: Array<() => void> = [];
+    const ready = new Set<string>();
+    const markReady = (key: string) => { ready.add(key); if (ready.size === 2) setLoading(false); };
     setLoading(true);
+    setBalancesUnavailable(false);
     void ensureUserProfile(user).then(() => {
       if (cancelled) return;
-      stops.push(subscribeToAccounts(user.uid, setAccounts, (value) => { setError(errorMessage(value)); setLoading(false); }));
-      stops.push(subscribeToTransactions(user.uid, setTransactions, (value) => { setError(errorMessage(value)); setLoading(false); }));
+      stops.push(subscribeToAccounts(user.uid, (items) => { setAccounts(items); markReady("accounts"); }, (value) => { setError(errorMessage(value)); setBalancesUnavailable(true); markReady("accounts"); }));
+      stops.push(subscribeToTransactions(user.uid, (items) => { setTransactions(items); markReady("transactions"); }, (value) => { setError(errorMessage(value)); setBalancesUnavailable(true); markReady("transactions"); }));
       stops.push(subscribeToCategories(user.uid, setCategories, (value) => setError(errorMessage(value))));
-      setLoading(false);
-    }).catch((value: unknown) => { if (!cancelled) { setError(errorMessage(value)); setLoading(false); } });
+    }).catch((value: unknown) => { if (!cancelled) { setError(errorMessage(value)); setBalancesUnavailable(true); setLoading(false); } });
     return () => { cancelled = true; stops.forEach((stop) => stop()); };
   }, [user]);
 
@@ -211,6 +215,7 @@ export function FinancePage() {
     {editorOpen && <AccountEditor key={editing?.id ?? "new-account"} account={editing} saving={saving} onSave={save} onCancel={() => { setEditorOpen(false); setEditing(null); }} />}
     {transactionEditorOpen && <TransactionEditor key={editingTransaction?.id ?? "new-transaction"} accounts={editingTransaction ? accounts : activeAccounts} categories={categories} transaction={editingTransaction} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}
     <section className="finance-overview-strip" aria-label="Account summary"><Card><span>Active accounts</span><strong>{loading ? "—" : activeAccounts.length}</strong></Card><Card><span>Transactions recorded</span><strong>{loading ? "—" : transactions.length}</strong></Card><p>Balances include opening amounts, income, expenses, and transfers. Credit card charges increase the amount owed; payments reduce it.</p></section>
+    {loading ? <p className="finance-planning-empty">Loading net worth…</p> : <FinanceNetWorth accounts={accounts} transactions={transactions} unavailable={balancesUnavailable} onError={handlePlanningError} />}
     <section className="finance-account-section"><div className="finance-section-heading"><div><p className="text-eyebrow">YOUR MONEY, ORGANIZED</p><h2>Active accounts</h2></div><span>{activeAccounts.length} {activeAccounts.length === 1 ? "account" : "accounts"}</span></div>
       {loading ? <Card className="finance-empty"><p>Loading your accounts…</p></Card> : activeAccounts.length === 0 ? <Card className="finance-empty"><span aria-hidden="true">◇</span><h3>No accounts yet</h3><p>Add a cash, bank, investment, credit card, or other asset account to get started.</p><Button onClick={openCreate} variant="secondary">Add your first account</Button></Card> : <div className="finance-account-list">{activeAccounts.map(renderAccount)}</div>}
     </section>
