@@ -1,25 +1,31 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
   NavLink,
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from "react-router";
 import { Button } from "./components/ui";
+import { ConnectedQuickAdd } from "./components/ConnectedQuickAdd";
+import { ConnectedNotifications } from "./notifications/ConnectedNotifications";
+import { NotificationBell, NotificationCentre } from "./notifications/NotificationCentre";
 import {
   AuthLoadingPage,
   FirebaseSetupPage,
   SignInPage,
 } from "./auth/AuthPages";
 import { FirebaseAuthProvider, useAuth } from "./auth/FirebaseAuthProvider";
-import { TasksPage } from "./tasks/TasksPage";
-import { CalendarPage } from "./calendar/CalendarPage";
-import { NotesPage } from "./notes/NotesPage";
 import { DashboardPage } from "./dashboard/DashboardPage";
-import { SearchPage } from "./search/SearchPage";
-import { FinancePage } from "./finance/FinancePage";
-import { SettingsPage } from "./settings/SettingsPage";
+import { usePreferenceTheme } from "./settings/usePreferences";
+
+const TasksPage = lazy(() => import("./tasks/TasksPage").then((module) => ({ default: module.TasksPage })));
+const CalendarPage = lazy(() => import("./calendar/CalendarPage").then((module) => ({ default: module.CalendarPage })));
+const NotesPage = lazy(() => import("./notes/NotesPage").then((module) => ({ default: module.NotesPage })));
+const FinancePage = lazy(() => import("./finance/FinancePage").then((module) => ({ default: module.FinancePage })));
+const FinanceReportsPage = lazy(() => import("./finance/FinanceReportsPage").then((module) => ({ default: module.FinanceReportsPage })));
+const SettingsPage = lazy(() => import("./settings/SettingsPage").then((module) => ({ default: module.SettingsPage })));
 
 type NavigationItem = {
   label: string;
@@ -44,6 +50,7 @@ const moreNavigation = desktopNavigation.filter((item) =>
 );
 
 function App() {
+  usePreferenceTheme();
   return (
     <FirebaseAuthProvider>
       <BrowserRouter>
@@ -63,12 +70,24 @@ function AppGate() {
 }
 
 function AppLayout() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return <ConnectedNotifications key={user.uid} userId={user.uid}><AppLayoutContent /></ConnectedNotifications>;
+}
+
+function AppLayoutContent() {
   const location = useLocation();
+  const previousPath = useRef(location.pathname);
+  const navigate = useNavigate();
   const { user, error, signOutUser } = useAuth();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   useEffect(() => {
     setIsMoreOpen(false);
+    if (previousPath.current !== location.pathname) {
+      document.getElementById("main-content")?.focus();
+      previousPath.current = location.pathname;
+    }
   }, [location.pathname]);
 
   const isMoreActive = moreNavigation.some((item) =>
@@ -99,7 +118,8 @@ function AppLayout() {
         <header className="topbar">
           <span className="text-eyebrow">YOUR PERSONAL SPACE</span>
           <div className="account-actions">
-            <NavLink aria-label="Search LifeOS" className={({ isActive }) => isActive ? "topbar-search is-active" : "topbar-search"} to="/search"><span aria-hidden="true">⌕</span><span>Search</span></NavLink>
+            <ConnectedQuickAdd />
+            <NotificationBell onOpen={() => navigate("/notifications")} />
             {user?.displayName && <span className="account-name">{user.displayName}</span>}
             <Button
               aria-label="Sign out"
@@ -114,16 +134,18 @@ function AppLayout() {
         {error && <p className="auth-inline-error" role="alert">{error}</p>}
 
         <div className="page-content" id="main-content" tabIndex={-1}>
-          <Routes>
+          <Suspense fallback={<p role="status">Loading page…</p>}><Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/notes" element={<NotesPage />} />
-            <Route path="/search" element={<SearchPage />} />
             <Route path="/finance" element={<FinancePage />} />
+            <Route path="/finance/transactions" element={<FinancePage />} />
+            <Route path="/finance/reports" element={<FinanceReportsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/notifications" element={<NotificationCentre onOpen={(target) => navigate("/" + target)} />} />
             <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          </Routes></Suspense>
         </div>
 
         <footer className="app-footer">

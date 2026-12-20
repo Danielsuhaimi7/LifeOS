@@ -1,4 +1,4 @@
-import { Timestamp, collection, doc, getDocs, onSnapshot, runTransaction, serverTimestamp, setDoc, type Unsubscribe } from "firebase/firestore";
+import { Timestamp, collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp, setDoc, type Unsubscribe } from "firebase/firestore";
 import { firestoreDb } from "../auth/FirebaseAuthProvider";
 export { accountBalanceSen } from "./accountBalance";
 
@@ -54,14 +54,18 @@ export function subscribeToCategories(userId: string, onCategories: (items: Life
   }, onError);
 }
 
-async function resolveCategory(userId: string, name: string, kind: CategoryKind): Promise<string> {
+async function resolveCategory(userId: string, name: string, kind: CategoryKind, retainedId?: string | null): Promise<string> {
   const db = database();
   const snapshot = await getDocs(collection(db, "users", userId, "categories"));
-  const existing = snapshot.docs.find((item) => {
+  const matches = snapshot.docs.filter((item) => {
     const data = item.data();
-    return data.kind === kind && data.archived === false && typeof data.name === "string" && data.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase();
+    return data.kind === kind && typeof data.name === "string" && data.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase();
   });
-  if (existing) return existing.id;
+  const existing = matches.find((item) => item.id === retainedId) ?? matches.find((item) => !item.data().archived) ?? matches[0];
+  if (existing) {
+    if (existing.data().archived && existing.id !== retainedId) throw new Error("Restore this category in Finance before assigning it.");
+    return existing.id;
+  }
 
   const categoryRef = doc(collection(db, "users", userId, "categories"));
   await setDoc(categoryRef, { name, kind, colorKey: null, archived: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -89,11 +93,12 @@ export async function createTransaction(userId: string, input: TransactionInput)
 }
 
 export async function updateTransaction(userId: string, transactionId: string, input: TransactionInput): Promise<void> {
-  const categoryName = input.categoryName?.trim() ?? "";
-  const categoryId = categoryName && input.kind !== "transfer"
-    ? await resolveCategory(userId, categoryName, input.kind)
-    : null;
   const db = database();
+  const categoryName = input.categoryName?.trim() ?? "";
+  const previous = categoryName && input.kind !== "transfer" ? await getDoc(doc(db, "users", userId, "transactions", transactionId)) : null;
+  const categoryId = categoryName && input.kind !== "transfer"
+    ? await resolveCategory(userId, categoryName, input.kind, previous?.data()?.categoryId as string | null | undefined)
+    : null;
   await runTransaction(db, async (transaction) => {
     const ref = doc(db, "users", userId, "transactions", transactionId);
     const existing = await transaction.get(ref);

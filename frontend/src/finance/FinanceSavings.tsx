@@ -1,3 +1,4 @@
+import { formatDateKey, formatMoney } from "../settings/preferences";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { Button, Card } from "../components/ui";
@@ -9,10 +10,10 @@ import {
 } from "./savingsRepository";
 
 function currency(sen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
+  return formatMoney(sen);
 }
 
-function displayDate(date: string) { return date.split("-").reverse().join("/"); }
+function displayDate(date: string) { return formatDateKey(date); }
 
 function GoalEditor({ goal, saving, onSave, onCancel }: {
   goal: SavingsGoal | null; saving: boolean; onSave: (input: SavingsGoalInput) => Promise<void>; onCancel: () => void;
@@ -103,7 +104,7 @@ export function FinanceSavings({ onError }: { onError: (error: unknown) => void 
   }
 
   const visible = goals.filter((goal) => goal.archived === archived).sort((a, b) => a.name.localeCompare(b.name));
-  return <section className="finance-planning" aria-label="Savings goals">
+  return <section id="savings" className="finance-planning" aria-label="Savings goals">
     <div className="finance-section-heading"><div><p className="text-eyebrow">PLAN YOUR SAVINGS</p><h2>Savings goals</h2></div><Button onClick={() => { setContributionGoal(null); setEditor({ goal: null }); }} variant="secondary">＋ Add goal</Button></div>
     {editor && <GoalEditor key={editor.goal?.id ?? "new"} goal={editor.goal} saving={saving} onSave={save} onCancel={() => setEditor(null)} />}
     {contributionGoal && <ContributionEditor key={contributionGoal.id} goal={contributionGoal} saving={saving} onSave={contribute} onCancel={() => setContributionGoal(null)} />}

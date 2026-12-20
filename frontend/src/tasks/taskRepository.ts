@@ -6,6 +6,8 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  getDocs,
+  writeBatch,
   type Transaction,
   type Unsubscribe,
 } from "firebase/firestore";
@@ -584,4 +586,16 @@ export function dateInputValue(timestamp: Timestamp | null): string {
 export function timestampFromDateInput(value: string): Timestamp | null {
   if (!value) return null;
   return Timestamp.fromDate(new Date(value + "T00:00:00+08:00"));
+}
+
+export async function renameTaskCategory(userId: string, oldName: string, newName: string) {
+  const db = requireDatabase();
+  const groups = await Promise.all(["tasks", "taskSeries"].map((name) => getDocs(collection(db, "users", userId, name))));
+  const matching = groups.flatMap((group) => group.docs).filter((item) =>
+    typeof item.data().category === "string" && item.data().category.trim().toLocaleLowerCase() === oldName.trim().toLocaleLowerCase());
+  for (let index = 0; index < matching.length; index += 400) {
+    const batch = writeBatch(db);
+    for (const item of matching.slice(index, index + 400)) batch.update(item.ref, { category: newName, updatedAt: serverTimestamp() });
+    await batch.commit();
+  }
 }

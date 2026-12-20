@@ -1,3 +1,4 @@
+import { formatDateKey } from "../settings/preferences";
 import { useState, type FormEvent } from "react";
 import { Button, Card } from "../components/ui";
 import type { LifeAccount } from "./accountRepository";
@@ -32,7 +33,7 @@ export function LoanRepaymentEditor({ loan, accounts, saving, onSave, onCancel }
   }
 
   return <Card className="finance-bill-editor">
-    <div><h3>Record repayment · {loan.name}</h3><p>Scheduled due {loan.nextDueDate.split("-").reverse().join("/")}</p></div>
+    <div><h3>Record repayment · {loan.name}</h3><p>Scheduled due {formatDateKey(loan.nextDueDate)}</p></div>
     <form className="finance-bill-form" onSubmit={(event) => void submit(event)}>
       <label className="task-field"><span>Total paid (MYR)</span><div className="account-amount-input"><span>RM</span><input inputMode="decimal" onChange={(event) => setAmount(event.target.value)} required value={amount} /></div></label>
       <label className="task-field"><span>Principal portion (MYR)</span><div className="account-amount-input"><span>RM</span><input inputMode="decimal" onChange={(event) => setPrincipal(event.target.value)} placeholder="From lender statement" required value={principal} /></div></label>

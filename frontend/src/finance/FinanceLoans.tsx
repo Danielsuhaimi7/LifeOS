@@ -1,3 +1,4 @@
+import { formatDateKey, formatMoney } from "../settings/preferences";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { Button, Card } from "../components/ui";
@@ -11,10 +12,10 @@ import { recordLoanRepayment, reverseLoanRepayment, subscribeToLoanRepayments, t
 const frequencyLabels: Record<LoanFrequency, string> = { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" };
 
 function currency(sen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
+  return formatMoney(sen);
 }
 
-function displayDate(date: string) { return date.split("-").reverse().join("/"); }
+function displayDate(date: string) { return formatDateKey(date); }
 
 function LoanEditor({ loan, accounts, saving, onSave, onCancel }: {
   loan: LifeLoan | null; accounts: LifeAccount[]; saving: boolean;

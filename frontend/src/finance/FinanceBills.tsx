@@ -1,3 +1,4 @@
+import { formatMoney } from "../settings/preferences";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { Button, Card } from "../components/ui";
@@ -16,7 +17,7 @@ const frequencyLabels: Record<BillFrequency, string> = {
 };
 
 function currency(amountSen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(amountSen / 100);
+  return formatMoney(amountSen);
 }
 
 function displayDate(date: string) {
@@ -137,7 +138,7 @@ export function FinanceBills({ accounts, categories, onError }: { accounts: Life
     finally { setSaving(false); }
   }
 
-  return <section className="finance-planning" aria-label="Bills and recurring commitments">
+  return <section id="bills" className="finance-planning" aria-label="Bills and recurring commitments">
     <div className="finance-section-heading"><div><p className="text-eyebrow">PLAN YOUR COMMITMENTS</p><h2>Bills &amp; recurring commitments</h2></div><Button onClick={() => setEditor({ bill: null })} variant="secondary">＋ Add bill</Button></div>
     {editor && <BillEditor key={editor.bill?.id ?? "new"} bill={editor.bill} categories={categories} saving={saving} onSave={save} onCancel={() => setEditor(null)} />}
     {paymentEditor && <BillPaymentEditor key={paymentEditor.bill.id} bill={paymentEditor.bill} dueDate={paymentEditor.date} accounts={accounts} categories={categories} saving={saving} onSave={pay} onCancel={() => setPaymentEditor(null)} />}

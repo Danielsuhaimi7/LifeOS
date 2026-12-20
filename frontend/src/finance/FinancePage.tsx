@@ -1,21 +1,27 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { formatMoney } from "../settings/preferences";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { NavLink, useLocation } from "react-router";
 import { FirebaseError } from "firebase/app";
 import { Button, Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
-import { ensureUserProfile, timestampFromDateInput } from "../tasks/taskRepository";
+import { dateInputValue, ensureUserProfile, timestampFromDateInput } from "../tasks/taskRepository";
 import { saveAccount, setAccountArchived, subscribeToAccounts, type AccountInput, type AccountType, type LifeAccount } from "./accountRepository";
 import { accountBalanceSen, createTransaction, deleteTransaction, subscribeToCategories, subscribeToTransactions, updateTransaction, type LifeCategory, type LifeTransaction, type TransactionInput, type TransactionKind } from "./transactionRepository";
 import { FinancePlanning } from "./FinancePlanning";
 import { FinanceBills } from "./FinanceBills";
 import { FinanceLoans } from "./FinanceLoans";
 import { FinanceSavings } from "./FinanceSavings";
+import { FinanceAssets } from "./FinanceAssets";
+import { FinanceNetWorth } from "./FinanceNetWorth";
+import { TransactionLedger } from "./TransactionLedger";
+import type { LedgerEntry, LedgerKind } from "./transactionSummary";
 
 const accountTypeLabels: Record<AccountType, string> = {
   cash: "Cash", bank: "Bank", investment: "Investment", creditCard: "Credit card", other: "Other asset",
 };
 
 function currency(valueInSen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", minimumFractionDigits: 2 }).format(valueInSen / 100);
+  return formatMoney(valueInSen);
 }
 
 function errorMessage(error: unknown) {
@@ -33,11 +39,12 @@ function dateToday() {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
-function TransactionEditor({ accounts, categories, transaction, saving, onSave, onCancel }: {
+export function TransactionEditor({ accounts, categories, transaction, initialKind, saving, onSave, onCancel }: {
   accounts: LifeAccount[]; categories: LifeCategory[]; transaction: LifeTransaction | null; saving: boolean;
+  initialKind: TransactionKind;
   onSave: (input: TransactionInput) => Promise<void>; onCancel: () => void;
 }) {
-  const [kind, setKind] = useState<TransactionKind>(transaction?.kind ?? "expense");
+  const [kind, setKind] = useState<TransactionKind>(transaction?.kind ?? initialKind);
   const [amount, setAmount] = useState(transaction ? amountInput(transaction.amountSen) : "");
   const [accountId, setAccountId] = useState(transaction?.accountId ?? accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(transaction?.toAccountId ?? accounts.find((account) => account.id !== (transaction?.accountId ?? accounts[0]?.id))?.id ?? "");
@@ -66,7 +73,7 @@ function TransactionEditor({ accounts, categories, transaction, saving, onSave, 
   }
 
   return <Card className="transaction-editor"><form onSubmit={(event) => void submit(event)}>
-    <div className="account-editor-heading"><div><p className="text-eyebrow">ACCOUNT ACTIVITY</p><h2>{transaction ? "Edit transaction" : "Record a transaction"}</h2></div><Button onClick={onCancel} variant="ghost">Close</Button></div>
+    <div className="account-editor-heading"><div><p className="text-eyebrow">TRANSACTIONS</p><h2>{transaction ? "Edit transaction" : "Record a transaction"}</h2></div><Button onClick={onCancel} variant="ghost">Close</Button></div>
     <div className="transaction-kind-toggle" role="group" aria-label="Transaction type"><button aria-pressed={kind === "expense"} className={kind === "expense" ? "is-selected is-expense" : ""} onClick={() => setKind("expense")} type="button">Expense</button><button aria-pressed={kind === "income"} className={kind === "income" ? "is-selected is-income" : ""} onClick={() => setKind("income")} type="button">Income</button><button aria-pressed={kind === "transfer"} className={kind === "transfer" ? "is-selected" : ""} onClick={() => setKind("transfer")} type="button">Transfer</button></div>
     <div className="transaction-form-grid">
       <label className="task-field"><span>Amount <small>(MYR)</small></span><div className="account-amount-input"><span>RM</span><input autoFocus inputMode="decimal" onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required value={amount} /></div></label>
@@ -117,10 +124,15 @@ function AccountEditor({ account, saving, onSave, onCancel }: {
 
 export function FinancePage() {
   const { user } = useAuth();
+  const location = useLocation();
+  const transactionsPage = location.pathname === "/finance/transactions";
+  const handledQuickAction = useRef(false);
+  const [initialKind, setInitialKind] = useState<TransactionKind>("expense");
   const [accounts, setAccounts] = useState<LifeAccount[]>([]);
   const [transactions, setTransactions] = useState<LifeTransaction[]>([]);
   const [categories, setCategories] = useState<LifeCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [balancesUnavailable, setBalancesUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -130,19 +142,35 @@ export function FinancePage() {
   const [showArchived, setShowArchived] = useState(false);
   const [pendingArchiveId, setPendingArchiveId] = useState<string | null>(null);
   const [pendingDeleteTransactionId, setPendingDeleteTransactionId] = useState<string | null>(null);
+  useEffect(() => {
+    if (loading || transactionsPage || !["#bills", "#savings", "#net-worth"].includes(location.hash)) return;
+    const frame = window.requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+    return () => window.cancelAnimationFrame(frame);
+  }, [loading, transactionsPage, location.hash]);
+
+  useEffect(() => {
+    if (!transactionsPage || loading || handledQuickAction.current) return;
+    const kind = new URLSearchParams(location.search).get("type");
+    if (kind !== "expense" && kind !== "income" && kind !== "transfer") return;
+    handledQuickAction.current = true;
+    setInitialKind(kind);
+    if (accounts.some((account) => !account.archived)) setTransactionEditorOpen(true);
+  }, [transactionsPage, loading, location.search, accounts]);
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
     let cancelled = false;
     const stops: Array<() => void> = [];
+    const ready = new Set<string>();
+    const markReady = (key: string) => { ready.add(key); if (ready.size === 2) setLoading(false); };
     setLoading(true);
+    setBalancesUnavailable(false);
     void ensureUserProfile(user).then(() => {
       if (cancelled) return;
-      stops.push(subscribeToAccounts(user.uid, setAccounts, (value) => { setError(errorMessage(value)); setLoading(false); }));
-      stops.push(subscribeToTransactions(user.uid, setTransactions, (value) => { setError(errorMessage(value)); setLoading(false); }));
+      stops.push(subscribeToAccounts(user.uid, (items) => { setAccounts(items); markReady("accounts"); }, (value) => { setError(errorMessage(value)); setBalancesUnavailable(true); markReady("accounts"); }));
+      stops.push(subscribeToTransactions(user.uid, (items) => { setTransactions(items); markReady("transactions"); }, (value) => { setError(errorMessage(value)); setBalancesUnavailable(true); markReady("transactions"); }));
       stops.push(subscribeToCategories(user.uid, setCategories, (value) => setError(errorMessage(value))));
-      setLoading(false);
-    }).catch((value: unknown) => { if (!cancelled) { setError(errorMessage(value)); setLoading(false); } });
+    }).catch((value: unknown) => { if (!cancelled) { setError(errorMessage(value)); setBalancesUnavailable(true); setLoading(false); } });
     return () => { cancelled = true; stops.forEach((stop) => stop()); };
   }, [user]);
 
@@ -177,7 +205,8 @@ export function FinancePage() {
     finally { setSaving(false); }
   }
 
-  function openTransactionEditor(transaction: LifeTransaction | null = null) {
+  function openTransactionEditor(transaction: LifeTransaction | null = null, kind: TransactionKind = "expense") {
+    setInitialKind(kind);
     setEditingTransaction(transaction);
     setTransactionEditorOpen(true);
   }
@@ -195,6 +224,26 @@ export function FinancePage() {
   const recentTransactions = useMemo(() => [...transactions].sort((a, b) => b.occurredAt.toMillis() - a.occurredAt.toMillis()).slice(0, 12), [transactions]);
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
   const handlePlanningError = useCallback((value: unknown) => setError(errorMessage(value)), []);
+  const ledgerEntries: LedgerEntry[] = useMemo(() => transactions.map((item) => ({
+    id: item.id, kind: item.kind, amountSen: item.amountSen, date: dateInputValue(item.occurredAt),
+    category: item.categoryId ? categoryById.get(item.categoryId)?.name ?? "Uncategorized" : item.kind === "transfer" ? "Transfer" : "Uncategorized",
+    account: accounts.find((account) => account.id === item.accountId)?.name ?? "Archived account",
+    destination: item.toAccountId ? accounts.find((account) => account.id === item.toAccountId)?.name ?? "Archived account" : "",
+    memo: item.memo ?? "", linked: Boolean(item.billPaymentId || item.loanRepaymentId),
+  })), [transactions, categoryById, accounts]);
+
+  if (transactionsPage) return <div className="finance-page">
+    <NavLink className="finance-back-link" to="/finance">← Finance overview</NavLink>
+    {error && <p className="tasks-error" role="alert">{error}</p>}
+    {transactionEditorOpen && <TransactionEditor key={`${editingTransaction?.id ?? "new"}-${initialKind}`} accounts={editingTransaction ? accounts : activeAccounts} categories={categories} transaction={editingTransaction} initialKind={initialKind} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}
+    {loading ? <p>Loading transactions…</p> : balancesUnavailable ? <p>Transactions are unavailable.</p> : <TransactionLedger entries={ledgerEntries} canAdd={activeAccounts.length > 0} onAdd={(kind: LedgerKind) => openTransactionEditor(null, kind)} actions={(entry) => {
+      const item = transactions.find((transaction) => transaction.id === entry.id);
+      if (!item || entry.linked) return <span>Linked payment</span>;
+      return pendingDeleteTransactionId === item.id ? <><Button disabled={saving} onClick={() => void removeTransaction(item)} variant="ghost">Confirm delete</Button><Button onClick={() => setPendingDeleteTransactionId(null)} variant="ghost">Cancel</Button></> :
+        <><Button onClick={() => openTransactionEditor(item)} variant="ghost">Edit</Button><Button onClick={() => setPendingDeleteTransactionId(item.id)} variant="ghost">Delete</Button></>;
+    }} />}
+    {!loading && !activeAccounts.length && <p className="account-privacy-note">Add an active account in Finance before recording a transaction.</p>}
+  </div>;
 
   function renderAccount(account: LifeAccount) {
     return <Card className="account-card" key={account.id} padding="compact">
@@ -205,20 +254,22 @@ export function FinancePage() {
   }
 
   return <div className="finance-page">
-    <header className="finance-heading"><div><p className="text-eyebrow">A CLEAR VIEW OF YOUR MONEY</p><h1 className="heading-display">Finance</h1><p className="text-body">Track your accounts, income, and spending.</p></div><div className="finance-header-actions"><Button disabled={activeAccounts.length === 0} onClick={() => openTransactionEditor()} variant="secondary">＋ Transaction</Button><Button onClick={openCreate} variant="primary">＋ Add account</Button></div></header>
+    <header className="finance-heading"><div><p className="text-eyebrow">A CLEAR VIEW OF YOUR MONEY</p><h1 className="heading-display">Finance</h1><p className="text-body">Track your accounts, income, and spending.</p></div><div className="finance-header-actions"><NavLink className="button button--secondary" to="/finance/reports">Reports</NavLink><Button disabled={activeAccounts.length === 0} onClick={() => openTransactionEditor()} variant="secondary">＋ Transaction</Button><Button onClick={openCreate} variant="primary">＋ Add account</Button></div></header>
     {error && <p className="tasks-error" role="alert">{error}</p>}
     {editorOpen && <AccountEditor key={editing?.id ?? "new-account"} account={editing} saving={saving} onSave={save} onCancel={() => { setEditorOpen(false); setEditing(null); }} />}
-    {transactionEditorOpen && <TransactionEditor key={editingTransaction?.id ?? "new-transaction"} accounts={editingTransaction ? accounts : activeAccounts} categories={categories} transaction={editingTransaction} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}
+    {transactionEditorOpen && <TransactionEditor key={editingTransaction?.id ?? "new-transaction"} accounts={editingTransaction ? accounts : activeAccounts} categories={categories} transaction={editingTransaction} initialKind={initialKind} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}
     <section className="finance-overview-strip" aria-label="Account summary"><Card><span>Active accounts</span><strong>{loading ? "—" : activeAccounts.length}</strong></Card><Card><span>Transactions recorded</span><strong>{loading ? "—" : transactions.length}</strong></Card><p>Balances include opening amounts, income, expenses, and transfers. Credit card charges increase the amount owed; payments reduce it.</p></section>
+    <div id="net-worth">{loading ? <p className="finance-planning-empty">Loading net worth…</p> : <FinanceNetWorth accounts={accounts} transactions={transactions} unavailable={balancesUnavailable} onError={handlePlanningError} />}</div>
     <section className="finance-account-section"><div className="finance-section-heading"><div><p className="text-eyebrow">YOUR MONEY, ORGANIZED</p><h2>Active accounts</h2></div><span>{activeAccounts.length} {activeAccounts.length === 1 ? "account" : "accounts"}</span></div>
       {loading ? <Card className="finance-empty"><p>Loading your accounts…</p></Card> : activeAccounts.length === 0 ? <Card className="finance-empty"><span aria-hidden="true">◇</span><h3>No accounts yet</h3><p>Add a cash, bank, investment, credit card, or other asset account to get started.</p><Button onClick={openCreate} variant="secondary">Add your first account</Button></Card> : <div className="finance-account-list">{activeAccounts.map(renderAccount)}</div>}
     </section>
     {!loading && <FinanceBills accounts={accounts} categories={categories} onError={handlePlanningError} />}
     {!loading && <FinanceLoans accounts={accounts} onError={handlePlanningError} />}
     {!loading && <FinanceSavings onError={handlePlanningError} />}
+    {!loading && <FinanceAssets onError={handlePlanningError} />}
     {!loading && <FinancePlanning categories={categories} transactions={transactions} onError={handlePlanningError} />}
-    <section className="finance-account-section"><div className="finance-section-heading"><div><p className="text-eyebrow">INCOME AND SPENDING</p><h2>Recent activity</h2></div><Button disabled={activeAccounts.length === 0} onClick={() => openTransactionEditor()} variant="ghost">＋ Record transaction</Button></div>
-      {loading ? <Card className="finance-empty"><p>Loading activity…</p></Card> : recentTransactions.length === 0 ? <Card className="finance-empty finance-empty--compact"><p>Your transactions will appear here.</p>{activeAccounts.length > 0 && <Button onClick={() => openTransactionEditor()} variant="secondary">Record your first transaction</Button>}</Card> : <div className="finance-transaction-list">{recentTransactions.map((transaction) => {
+    <section className="finance-account-section"><div className="finance-section-heading"><div><p className="text-eyebrow">INCOME AND SPENDING</p><h2>Recent transactions</h2></div><NavLink className="button button--secondary" to="/finance/transactions">View transactions</NavLink></div>
+      {loading ? <Card className="finance-empty"><p>Loading transactions…</p></Card> : recentTransactions.length === 0 ? <Card className="finance-empty finance-empty--compact"><p>Your transactions will appear here.</p>{activeAccounts.length > 0 && <Button onClick={() => openTransactionEditor()} variant="secondary">Record your first transaction</Button>}</Card> : <div className="finance-transaction-list">{recentTransactions.map((transaction) => {
         const category = transaction.categoryId ? categoryById.get(transaction.categoryId) : null;
         const account = accounts.find((item) => item.id === transaction.accountId);
         const date = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "2-digit", month: "2-digit", year: "numeric" }).format(transaction.occurredAt.toDate());

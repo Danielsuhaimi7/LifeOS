@@ -1,12 +1,11 @@
 import { Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
-
-const preferences = [
-  { label: "Time zone", value: "Asia/Kuala_Lumpur" },
-  { label: "Currency", value: "MYR · Malaysian ringgit" },
-  { label: "Date format", value: "DD/MM/YYYY" },
-  { label: "Calendar week starts", value: "Sunday" },
-];
+import { PreferencesEditor } from "./PreferencesEditor";
+import { ConnectedCategorySettings } from "../categories/ConnectedCategorySettings";
+import { BackupPanel } from "../backup/BackupPanel";
+import { exportConnected, mergeConnected } from "../backup/connectedBackup";
+import { validateConnectedData } from "../backup/backupModel";
+import { InstallLifeOS } from "./InstallLifeOS";
 
 function providerLabel(providerId: string) {
   if (providerId === "google.com") return "Google";
@@ -38,14 +37,13 @@ export function SettingsPage() {
       </Card>
     </section>
 
-    <section className="settings-section" aria-labelledby="settings-preferences-heading">
-      <div className="settings-section-heading">
-        <div><p className="text-eyebrow">REGIONAL DEFAULTS</p><h2 id="settings-preferences-heading">Preferences</h2></div>
-      </div>
-      <Card className="settings-details">
-        {preferences.map((preference) => <div key={preference.label}><span>{preference.label}</span><strong>{preference.value}</strong></div>)}
-      </Card>
-      <p className="settings-note">These defaults keep dates, currency, and calendar behavior consistent throughout LifeOS.</p>
-    </section>
+    <PreferencesEditor />
+    <InstallLifeOS />
+    {user && <ConnectedCategorySettings key={user.uid} userId={user.uid} />}
+    {user && <BackupPanel key={user.uid} workspace="connected" scope={`connected:${user.uid}`}
+      getData={() => exportConnected(user.uid)} restore={async (backup) => {
+        if (!validateConnectedData(backup.data)) throw new Error("Invalid connected records.");
+        await mergeConnected(user.uid, backup.data);
+      }} />}
   </div>;
 }

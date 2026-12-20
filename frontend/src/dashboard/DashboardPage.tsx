@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { Timestamp } from "firebase/firestore";
-import { NavLink } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 import { Button, Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { dateInputValue, ensureUserProfile, setTaskCompleted, subscribeToTasks, undoTaskCompletion, type LifeTask } from "../tasks/taskRepository";
 import { subscribeToAppointments, type Appointment } from "../calendar/calendarRepository";
 import { subscribeToAccounts, type LifeAccount } from "../finance/accountRepository";
-import { accountBalanceSen, subscribeToTransactions, type LifeTransaction } from "../finance/transactionRepository";
+import { subscribeToTransactions, type LifeTransaction } from "../finance/transactionRepository";
+import { availableFunds, FinanceHomePanel, RecentTransactions } from "../finance/FinanceHomePanel";
+import type { LedgerEntry } from "../finance/transactionSummary";
+import { formatDisplayTime, getPreferences } from "../settings/preferences";
 
 const zone = "Asia/Kuala_Lumpur";
 
@@ -20,7 +23,7 @@ function dayLabel(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   return new Intl.DateTimeFormat("en-MY", { timeZone: zone, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month - 1, day)));
 }
-function timeLabel(value: Appointment["startAt"]) { return new Intl.DateTimeFormat("en-MY", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(value.toDate()); }
+function timeLabel(value: Appointment["startAt"]) { return formatDisplayTime(value.toDate()) + (getPreferences().displayTimeZone === zone ? "" : ` (${getPreferences().displayTimeZone})`); }
 function greeting() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -39,12 +42,9 @@ function dayStart(value: string) { return Timestamp.fromDate(new Date(`${value}T
 function appointmentOnDay(item: Appointment, day: string) {
   return item.startAt.toMillis() < dayStart(addDays(day, 1)).toMillis() && item.endAt.toMillis() > dayStart(day).toMillis();
 }
-function currency(valueInSen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", minimumFractionDigits: 2 }).format(valueInSen / 100);
-}
-
 export function DashboardPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState<LifeTask[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [accounts, setAccounts] = useState<LifeAccount[]>([]);
@@ -102,11 +102,13 @@ export function DashboardPage() {
   });
   const monthIncomeSen = monthTransactions.filter((item) => item.kind === "income").reduce((total, item) => total + item.amountSen, 0);
   const monthExpenseSen = monthTransactions.filter((item) => item.kind === "expense").reduce((total, item) => total + item.amountSen, 0);
-  const activeAccounts = accounts.filter((account) => !account.archived);
-  const netPositionSen = accounts.reduce((total, account) => {
-    const balance = accountBalanceSen(account.id, account.type, account.openingBalanceSen, transactions);
-    return total + (account.type === "creditCard" ? -balance : balance);
-  }, 0);
+  const available = availableFunds(accounts, transactions);
+  const ledger: LedgerEntry[] = transactions.map((item) => ({
+    id: item.id, kind: item.kind, amountSen: item.amountSen, date: dateInputValue(item.occurredAt),
+    category: item.kind === "transfer" ? "Transfer" : item.kind === "income" ? "Income" : "Expense",
+    account: accounts.find((account) => account.id === item.accountId)?.name ?? "Archived account",
+    memo: item.memo ?? "", linked: Boolean(item.billPaymentId || item.loanRepaymentId),
+  }));
 
   async function completeTask(task: LifeTask) {
     if (!user) return;
@@ -124,7 +126,7 @@ export function DashboardPage() {
 
   const displayName = user?.displayName?.trim().split(/\s+/)[0];
   return <div className="dashboard-page">
-    <header className="dashboard-heading"><div><p className="text-eyebrow">{dayLabel(today).toUpperCase()}</p><h1 className="heading-display">{greeting()}{displayName ? `, ${displayName}` : ""}.</h1><p className="text-body">Your day, at a glance.</p></div><NavLink className="button button--primary" to="/tasks">＋ New task</NavLink></header>
+    <header className="dashboard-heading"><div><p className="text-eyebrow">{dayLabel(today).toUpperCase()}</p><h1 className="heading-display">{greeting()}{displayName ? `, ${displayName}` : ""}.</h1><p className="text-body">Your day, at a glance.</p></div></header>
     {error && <p className="tasks-error" role="alert">{error}</p>}
     {undoTask && <div className="task-undo" role="status"><span>Task completed</span><Button onClick={() => void undoCompletion()} variant="ghost">Undo</Button></div>}
     <section className="dashboard-summary" aria-label="Today's summary">
@@ -133,16 +135,9 @@ export function DashboardPage() {
       <Card className="dashboard-summary-card"><span className="dashboard-summary-icon" aria-hidden="true">↗</span><div><span>Overdue tasks</span><strong>{loading ? "—" : overdueTasks.length}</strong><small>{overdueTasks.length ? "ready for a fresh look" : "nothing waiting"}</small></div></Card>
     </section>
 
-    <section className="dashboard-finance-overview" aria-label="Finance overview">
-      <div className="dashboard-finance-heading"><div><p className="text-eyebrow">YOUR MONEY, AT A GLANCE</p><h2>Finance overview</h2><span>{new Intl.DateTimeFormat("en-MY", { timeZone: zone, month: "long", year: "numeric" }).format(new Date())}</span></div><NavLink to="/finance">Open Finance <span aria-hidden="true">↗</span></NavLink></div>
-      <div className="dashboard-finance-metrics">
-        <Card><span>Income this month</span><strong>{financeLoading || financeUnavailable ? "—" : currency(monthIncomeSen)}</strong></Card>
-        <Card><span>Expenses this month</span><strong>{financeLoading || financeUnavailable ? "—" : currency(monthExpenseSen)}</strong></Card>
-        <Card><span>Net position</span><strong>{financeLoading || financeUnavailable ? "—" : currency(netPositionSen)}</strong></Card>
-        <Card><span>Active accounts</span><strong>{financeLoading || financeUnavailable ? "—" : activeAccounts.length}</strong></Card>
-      </div>
-      <p className="dashboard-finance-footnote">Net position combines asset balances and credit card amounts owed, including archived accounts. Transfers are excluded from monthly income and expenses.</p>
-    </section>
+    {financeLoading || financeUnavailable ? <section className="dashboard-finance-overview"><h2>Finance overview</h2><p>{financeLoading ? "Loading finance overview…" : "Finance overview is unavailable."}</p></section> :
+      <FinanceHomePanel available={available} income={monthIncomeSen} expense={monthExpenseSen} accounts={accounts} transactions={transactions}
+        onSection={(section) => navigate(`/finance#${section}`)} onFinance={() => navigate("/finance")} />}
 
     <div className="dashboard-content-grid">
       <section className="dashboard-section" aria-label="Today's tasks"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><NavLink to="/tasks">View all</NavLink></div>
@@ -153,7 +148,7 @@ export function DashboardPage() {
         {loading ? <Card className="dashboard-empty"><p>Loading your appointments…</p></Card> : upcomingAppointments.length === 0 ? <Card className="dashboard-empty"><span aria-hidden="true">◷</span><h3>Your week is open</h3><p>Appointments you add will appear here.</p><NavLink className="button button--secondary" to="/calendar">Open calendar</NavLink></Card> : <div className="dashboard-appointment-list">{upcomingAppointments.slice(0, 5).map((item) => { const day = dateInputValue(item.startAt); return <Card className="dashboard-appointment" key={item.id} padding="compact"><div className="dashboard-appointment-date"><strong>{day.slice(8, 10)}</strong><span>{new Intl.DateTimeFormat("en-MY", { timeZone: zone, month: "short" }).format(item.startAt.toDate())}</span></div><div><strong>{item.title}</strong><span>{day === today ? "Today" : dayLabel(day).split(",")[0]} · {item.allDay ? "All day" : timeLabel(item.startAt)}</span>{item.location && <small>{item.location}</small>}</div></Card>; })}<NavLink className="dashboard-more-link" to="/calendar">View calendar</NavLink></div>}
       </section>
     </div>
+    {!financeLoading && !financeUnavailable && <RecentTransactions entries={ledger} onOpen={() => navigate("/finance/transactions")} />}
 
-    <section className="dashboard-quick-actions" aria-label="Quick actions"><div><p className="text-eyebrow">A FEW SHORTCUTS</p><h2>What would you like to do?</h2></div><div className="dashboard-action-links"><NavLink to="/tasks"><span aria-hidden="true">＋</span><strong>Add a task</strong></NavLink><NavLink to="/calendar"><span aria-hidden="true">◷</span><strong>Plan an appointment</strong></NavLink><NavLink to="/notes"><span aria-hidden="true">✎</span><strong>Write a note</strong></NavLink></div></section>
   </div>;
 }

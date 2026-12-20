@@ -24,7 +24,8 @@ Run `npm run dev:local` from the repository root and open
 
 This separate workspace uses LifeOS components and finance calculations with
 locally stored test records. It includes tasks, appointments, notes, finance,
-search, and settings. It starts empty and does not sync with Firebase.
+settings. It starts empty and does not sync with Firebase. On Home, choose
+Load sample data to explore example records in an empty workspace.
 Records belong to the browser profile and origin used to open the workspace.
 Use Settings to export or import a JSON copy before clearing browser data.
 
@@ -38,5 +39,5 @@ The local workspace has its own screens and may differ from the connected app.
 - docs/ — product and architecture notes
 - .agents/ and .codex/agents/ — LifeOS-specific agent guidance
 
-The app integrates Firebase Authentication and Cloud Firestore. Connect a Firebase project locally to use Tasks, Calendar, Notes, Finance, and Search. Home summarizes tasks, appointments, current-month income and expenses, and account net position. Settings shows the signed-in account and LifeOS regional defaults. Hosting is not deployed. See docs/FIREBASE_SETUP.md, docs/FIRESTORE_DATA_MODEL.md, and docs/ARCHITECTURE.md. No paid service should be enabled without explicit approval.
+The app integrates Firebase Authentication and Cloud Firestore. Connect a Firebase project locally to use Tasks, Calendar, Notes, and Finance. Home summarizes tasks, appointments, current-month income and expenses, and account net position. Settings shows the signed-in account and LifeOS regional defaults. Hosting is not deployed. See docs/FIREBASE_SETUP.md, docs/FIRESTORE_DATA_MODEL.md, and docs/ARCHITECTURE.md. No paid service should be enabled without explicit approval.
 

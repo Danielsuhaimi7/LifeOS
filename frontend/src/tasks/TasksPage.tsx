@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { FirebaseError } from "firebase/app";
 import { Button, Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
+import { archivedCategory, categorySuggestions, useCatalog } from "../categories/categoryCatalog";
 import {
   createTask,
   dateInputValue,
@@ -109,7 +110,7 @@ function statusLabel(status: TaskStatus): string {
   }
 }
 
-function TaskEditor({
+export function TaskEditor({
   initialTask,
   initialSeries,
   saving,
@@ -122,6 +123,8 @@ function TaskEditor({
   onSave: (input: TaskInput) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { user } = useAuth();
+  const catalog = useCatalog(`connected:${user?.uid ?? ""}`);
   const [form, setForm] = useState<TaskFormState>(() => initialTask ? {
     title: initialTask.title,
     description: initialTask.description ?? "",
@@ -143,6 +146,10 @@ function TaskEditor({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = form.title.trim();
+    if (archivedCategory(catalog, "task", form.category) && form.category.trim().toLocaleLowerCase() !== (initialTask?.category ?? "").trim().toLocaleLowerCase()) {
+      setFormError("Restore this category in Settings before assigning it.");
+      return;
+    }
     if (!title) {
       setFormError("Add a task name before saving.");
       return;
@@ -215,7 +222,9 @@ function TaskEditor({
           </label>
           <label className="task-field">
             <span>Category</span>
-            <input maxLength={60} onChange={(event) => update("category", event.target.value)} placeholder="e.g. Personal, Work" value={form.category} />
+            <input list="task-category-options" maxLength={60} onChange={(event) => update("category", event.target.value)} placeholder="e.g. Personal, Work, Expiry" value={form.category} />
+            <datalist id="task-category-options">{categorySuggestions(catalog, "task").map((name) => <option key={name} value={name} />)}</datalist>
+            <small>Use Expiry to get an in-app reminder up to three days before the due date</small>
           </label>
           {initialTask && (
             <label className="task-field">

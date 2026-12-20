@@ -4,11 +4,14 @@ import { billToday, validBillDate } from "../finance/billSchedule";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, dateLabel, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
 import { completeLocalTask, localId, type LocalAppointment, type LocalData, type LocalNote, type LocalTask } from "./localModel.ts";
 import { updateLocalData } from "./localStore";
+import { archivedCategory, categorySuggestions, useCatalog } from "../categories/categoryCatalog";
+import { formatScheduledTime, getPreferences } from "../settings/preferences";
 
 export type ProductivitySection = "Tasks" | "Calendar" | "Notes";
 const taskFields: Field[] = [
   { name: "title", label: "Task", required: true, maxLength: 160 },
   { name: "description", label: "Description", type: "textarea", maxLength: 4000 },
+  { name: "category", label: "Category (use Expiry for an expiry reminder)", maxLength: 60 },
   { name: "dueDate", label: "Due date", type: "date", required: true },
   { name: "priority", label: "Priority", type: "select", options: options(["normal", "low", "high"]) },
   { name: "repeat", label: "Repeats", type: "select", options: options(["none", "daily", "weekly", "monthly"]) },
@@ -33,6 +36,7 @@ function title(value: string) {
 }
 
 export function LocalProductivity({ section, data, act }: { section: ProductivitySection; data: LocalData; act: Action }) {
+  const catalog = useCatalog("local");
   const [editing, setEditing] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const today = billToday();
@@ -44,9 +48,10 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
     const id = editing === "new" ? localId() : editing!;
     if (section === "Tasks") {
       if (!validBillDate(values.dueDate)) throw new Error("Choose a valid due date.");
+      if (archivedCategory(catalog, "task", values.category ?? "") && (values.category ?? "").trim().toLocaleLowerCase() !== (task?.category ?? "").trim().toLocaleLowerCase()) throw new Error("Restore this category in Settings before assigning it.");
       const repeat = values.repeat as LocalTask["repeat"];
       const sameSchedule = task && task.dueDate === values.dueDate && task.repeat === repeat;
-      const item: LocalTask = { id, title: title(values.title), description: values.description.trim(), dueDate: values.dueDate, priority: values.priority as LocalTask["priority"], repeat, done: task?.done ?? false, anchor: sameSchedule ? task.anchor : values.dueDate, index: sameSchedule ? task.index : 0 };
+      const item: LocalTask = { id, title: title(values.title), description: (values.description ?? "").trim(), category: (values.category ?? "").trim(), dueDate: values.dueDate, priority: values.priority as LocalTask["priority"], repeat, done: task?.done ?? false, anchor: sameSchedule ? task.anchor : values.dueDate, index: sameSchedule ? task.index : 0 };
       updateLocalData((draft) => replaceRecord(draft.tasks, item));
     } else if (section === "Calendar") {
       if (!validBillDate(values.date) || values.end <= values.start) throw new Error("Choose a valid date and an end time after the start.");
@@ -62,7 +67,7 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
   return <div className={section === "Tasks" ? "tasks-page" : section === "Calendar" ? "calendar-page" : "notes-page"}>
     <LocalHeading eyebrow="YOUR PERSONAL SPACE" title={section} description={section === "Tasks" ? "Organize tasks and recurring commitments." : section === "Calendar" ? "Plan appointments and see your schedule." : "Keep notes and checklists together."}
       action={<Button onClick={() => setEditing("new")} variant="primary">＋ Add {singular}</Button>} />
-    {editing && <LocalEditor key={editing} title={`${editing === "new" ? "Add" : "Edit"} ${singular}`} fields={section === "Tasks" ? taskFields : section === "Calendar" ? appointmentFields : noteFields} initial={initial} onSave={save} onCancel={() => setEditing(null)} />}
+    {editing && <LocalEditor key={editing} title={`${editing === "new" ? "Add" : "Edit"} ${singular}`} fields={section === "Tasks" ? taskFields.map((field) => field.name === "category" ? { ...field, suggestions: categorySuggestions(catalog, "task") } : field) : section === "Calendar" ? appointmentFields : noteFields} initial={initial} onSave={save} onCancel={() => setEditing(null)} />}
     {section === "Tasks" && <div className="finance-category-actions">{(["all", "open", "done"] as const).map((item) => <Button key={item} onClick={() => setFilter(item)} variant={filter === item ? "secondary" : "ghost"}>{item === "done" ? "Completed" : item === "open" ? "Open" : "All"}</Button>)}</div>}
     <div className="preview-cards">
       {section === "Tasks" && (data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((item) =>
@@ -73,7 +78,7 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
         </LocalRow>))}
       {section === "Tasks" && !data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).length && <LocalEmpty>No tasks in this view yet.</LocalEmpty>}
       {section === "Calendar" && (data.appointments.length ? [...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((item) =>
-        <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${item.start}–${item.end}${item.location ? ` · ${item.location}` : ""}`}>
+        <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${formatScheduledTime(item.date, item.start)} – ${formatScheduledTime(item.date, item.end)} · ${getPreferences().displayTimeZone}${item.location ? ` · ${item.location}` : ""}`}>
           <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.appointments, item.id)))} />
         </LocalRow>) : <LocalEmpty>No appointments yet.</LocalEmpty>)}
       {section === "Notes" && (data.notes.length ? data.notes.map((item) => <Card className="finance-budget-row" key={item.id}>

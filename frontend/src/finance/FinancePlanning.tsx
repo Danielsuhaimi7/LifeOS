@@ -1,3 +1,4 @@
+import { formatMoney } from "../settings/preferences";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button, Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
@@ -7,7 +8,7 @@ import { deleteBudget, saveBudget, subscribeToBudgets, type LifeBudget } from ".
 import type { LifeCategory, LifeTransaction, CategoryKind } from "./transactionRepository";
 
 function currency(amountSen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", minimumFractionDigits: 2 }).format(amountSen / 100);
+  return formatMoney(amountSen);
 }
 
 function currentMonthKey() {
