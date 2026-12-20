@@ -1,4 +1,4 @@
-import { Timestamp, collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, setDoc, updateDoc, type Unsubscribe } from "firebase/firestore";
+import { Timestamp, collection, doc, getDocs, onSnapshot, runTransaction, serverTimestamp, setDoc, type Unsubscribe } from "firebase/firestore";
 import { firestoreDb } from "../auth/FirebaseAuthProvider";
 import type { AccountType } from "./accountRepository";
 
@@ -22,6 +22,7 @@ export type LifeTransaction = {
   toAccountId: string | null;
   categoryId: string | null;
   memo: string | null;
+  billPaymentId?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
@@ -91,20 +92,34 @@ export async function updateTransaction(userId: string, transactionId: string, i
   const categoryId = categoryName && input.kind !== "transfer"
     ? await resolveCategory(userId, categoryName, input.kind)
     : null;
-  await updateDoc(doc(database(), "users", userId, "transactions", transactionId), {
-    kind: input.kind,
-    amountSen: input.amountSen,
-    occurredAt: input.occurredAt,
-    accountId: input.accountId,
-    toAccountId: input.toAccountId,
-    categoryId,
-    memo: input.memo?.trim() || null,
-    updatedAt: serverTimestamp(),
+  const db = database();
+  await runTransaction(db, async (transaction) => {
+    const ref = doc(db, "users", userId, "transactions", transactionId);
+    const existing = await transaction.get(ref);
+    if (!existing.exists()) throw new Error("This transaction no longer exists.");
+    if (existing.data().billPaymentId) throw new Error("Reverse the linked bill payment before changing this expense.");
+    transaction.update(ref, {
+      kind: input.kind,
+      amountSen: input.amountSen,
+      occurredAt: input.occurredAt,
+      accountId: input.accountId,
+      toAccountId: input.toAccountId,
+      categoryId,
+      memo: input.memo?.trim() || null,
+      updatedAt: serverTimestamp(),
+    });
   });
 }
 
 export async function deleteTransaction(userId: string, transactionId: string): Promise<void> {
-  await deleteDoc(doc(database(), "users", userId, "transactions", transactionId));
+  const db = database();
+  await runTransaction(db, async (transaction) => {
+    const ref = doc(db, "users", userId, "transactions", transactionId);
+    const existing = await transaction.get(ref);
+    if (!existing.exists()) throw new Error("This transaction no longer exists.");
+    if (existing.data().billPaymentId) throw new Error("Reverse the linked bill payment to remove this expense.");
+    transaction.delete(ref);
+  });
 }
 
 export function accountBalanceSen(accountId: string, accountType: AccountType, openingBalanceSen: number, transactions: LifeTransaction[]): number {
