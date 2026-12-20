@@ -2,7 +2,15 @@ import { collection, doc, onSnapshot, runTransaction, serverTimestamp, updateDoc
 import { firestoreDb } from "../auth/FirebaseAuthProvider";
 import { validateLoan, type LoanInput } from "./loanModel";
 
-export type LifeLoan = LoanInput & { id: string; createdAt: Timestamp; updatedAt: Timestamp };
+export type LifeLoan = LoanInput & {
+  id: string;
+  hasRepayments?: boolean;
+  lastRepaymentId?: string | null;
+  scheduleAnchorDate?: string | null;
+  scheduleIndex?: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
 
 function database() {
   if (!firestoreDb) throw new Error("Firebase is not configured for this app.");
@@ -25,6 +33,12 @@ export async function saveLoan(userId: string, input: LoanInput, id?: string): P
   await runTransaction(db, async (transaction) => {
     const existing = id ? await transaction.get(ref) : null;
     if (existing && !existing.exists()) throw new Error("This loan no longer exists.");
+    const loan = existing?.data() as LifeLoan | undefined;
+    if (loan?.hasRepayments && (
+      loan.originalPrincipalSen !== input.originalPrincipalSen ||
+      loan.outstandingPrincipalSen !== input.outstandingPrincipalSen ||
+      loan.frequency !== input.frequency || loan.nextDueDate !== input.nextDueDate
+    )) throw new Error("Reverse recorded repayments before changing the principal or schedule.");
     const account = input.paymentAccountId ? await transaction.get(doc(root, "accounts", input.paymentAccountId)) : null;
     if (account && (!account.exists() || (account.data().archived && existing?.data()?.paymentAccountId !== input.paymentAccountId))) {
       throw new Error("Choose an active payment account.");

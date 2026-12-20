@@ -23,6 +23,7 @@ export type LifeTransaction = {
   categoryId: string | null;
   memo: string | null;
   billPaymentId?: string;
+  loanRepaymentId?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
@@ -98,6 +99,7 @@ export async function updateTransaction(userId: string, transactionId: string, i
     const existing = await transaction.get(ref);
     if (!existing.exists()) throw new Error("This transaction no longer exists.");
     if (existing.data().billPaymentId) throw new Error("Reverse the linked bill payment before changing this expense.");
+    if (existing.data().loanRepaymentId) throw new Error("Reverse the linked loan repayment before changing this expense.");
     transaction.update(ref, {
       kind: input.kind,
       amountSen: input.amountSen,
@@ -118,6 +120,7 @@ export async function deleteTransaction(userId: string, transactionId: string): 
     const existing = await transaction.get(ref);
     if (!existing.exists()) throw new Error("This transaction no longer exists.");
     if (existing.data().billPaymentId) throw new Error("Reverse the linked bill payment to remove this expense.");
+    if (existing.data().loanRepaymentId) throw new Error("Reverse the linked loan repayment to remove this expense.");
     transaction.delete(ref);
   });
 }

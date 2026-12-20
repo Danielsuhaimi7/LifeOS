@@ -18,6 +18,7 @@ LOS-005 establishes the first owner-private data contract for the Firebase proje
 /users/{uid}/bills/{billId}
 /users/{uid}/billPayments/{billId}_{dueDate}
 /users/{uid}/loans/{loanId}
+/users/{uid}/loanRepayments/{repaymentId}
 ```
 
 The authenticated Firebase UID is the owner key in the path. The private profile also stores `ownerUid` and rules require it to match the path. Child records omit duplicate UID fields: their parent path is the canonical owner boundary. Every child operation requires the parent profile to exist. The profile cannot be deleted from the client because Firestore does not cascade-delete its subcollections.
@@ -71,7 +72,15 @@ The payment ID combines the bill ID and due date to identify one payment per occ
 
 Each loan stores a name, optional lender, original and outstanding principal in integer sen, installment amount in integer sen, payment frequency, next due date, optional payment account ID, archived state, and timestamps. Frequency can be weekly, monthly, or yearly. The outstanding principal cannot exceed the original principal.
 
-The Finance page shows active outstanding principal, loan status, and installment details. Loan records can be edited, archived, and restored. Repayment processing and automatic balance updates are planned for LOS-022. Live persistence remains unverified.
+The Finance page shows active outstanding principal, loan status, and installment details. Loan records can be edited, archived, and restored. LOS-022 adds repayment processing and automatic principal updates. Live persistence remains unverified.
+
+## LOS-022 loan repayments
+
+Recording a repayment creates a linked expense and repayment record, reduces outstanding principal, and advances the scheduled due date together. The user enters the total and principal portion from the lender statement. The remainder is recorded as interest. Amounts use integer sen.
+
+Repayment records store the loan, account, expense, scheduled and actual dates, principal, interest, and schedule position. The linked expense stores a `loanRepaymentId`. The original schedule anchor preserves month-end dates.
+
+The latest repayment can be reversed together with its expense to restore principal and the due date. Reverse newer repayments first when correcting an older entry. Principal and schedule fields remain fixed while repayments exist. Live persistence remains unverified.
 
 ## Validation and write conventions
 
