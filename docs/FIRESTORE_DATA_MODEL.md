@@ -19,6 +19,8 @@ LOS-005 establishes the first owner-private data contract for the Firebase proje
 /users/{uid}/billPayments/{billId}_{dueDate}
 /users/{uid}/loans/{loanId}
 /users/{uid}/loanRepayments/{repaymentId}
+/users/{uid}/savingsGoals/{goalId}
+/users/{uid}/savingsContributions/{contributionId}
 ```
 
 The authenticated Firebase UID is the owner key in the path. The private profile also stores `ownerUid` and rules require it to match the path. Child records omit duplicate UID fields: their parent path is the canonical owner boundary. Every child operation requires the parent profile to exist. The profile cannot be deleted from the client because Firestore does not cascade-delete its subcollections.
@@ -81,6 +83,12 @@ Recording a repayment creates a linked expense and repayment record, reduces out
 Repayment records store the loan, account, expense, scheduled and actual dates, principal, interest, and schedule position. The linked expense stores a `loanRepaymentId`. The original schedule anchor preserves month-end dates.
 
 The latest repayment can be reversed together with its expense to restore principal and the due date. Reverse newer repayments first when correcting an older entry. Principal and schedule fields remain fixed while repayments exist. Live persistence remains unverified.
+
+## LOS-023 savings goals
+
+Savings goals store a name, target amount in integer sen, optional target date, saved amount, archived state, and timestamps. Contributions store the goal ID, amount in sen, date, optional note, and creation timestamp.
+
+Recording or reversing a contribution updates the goal balance and contribution record together. Contributions track progress only and do not move money between accounts. Goals can be edited, archived, and restored. Live persistence remains unverified.
 
 ## Validation and write conventions
 
