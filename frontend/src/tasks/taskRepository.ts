@@ -1,7 +1,6 @@
 import {
   Timestamp,
   collection,
-  deleteDoc,
   doc,
   onSnapshot,
   runTransaction,

@@ -15,6 +15,7 @@ LOS-005 establishes the first owner-private data contract for the Firebase proje
 /users/{uid}/categories/{categoryId}
 /users/{uid}/budgets/{budgetId}
 /users/{uid}/transactions/{transactionId}
+/users/{uid}/bills/{billId}
 ```
 
 The authenticated Firebase UID is the owner key in the path. The private profile also stores `ownerUid` and rules require it to match the path. Child records omit duplicate UID fields: their parent path is the canonical owner boundary. Every child operation requires the parent profile to exist. The profile cannot be deleted from the client because Firestore does not cascade-delete its subcollections.
@@ -51,6 +52,12 @@ LOS-016 adds an owner-scoped Home finance overview. It summarizes net position a
 LOS-017 adds a Settings view for the signed-in Firebase account and LifeOS regional defaults. It displays the authenticated profile information and the app-wide time zone, currency, date format, and week start; these defaults remain fixed and are not written by the Settings page.
 
 LOS-018 adds category management and monthly expense budgets. Categories can be created, renamed, archived, and restored; archived categories remain available to label historical transactions. A budget sets a positive MYR amount in integer sen for one expense category and one Kuala Lumpur calendar month. Spending progress is derived from categorized expense transactions in that month; income and transfers are excluded. Budget totals are not stored as transaction aggregates.
+
+## LOS-019 bill schedules
+
+Each bill stores a name, expected amount in integer sen, first due date as a Kuala Lumpur `YYYY-MM-DD` date, frequency (`once`, `weekly`, `monthly`, or `yearly`), optional expense category ID and notes, archived state, and timestamps. Monthly and yearly schedules retain the original day where possible and use the last day of shorter months.
+
+Bills can be edited, archived, and restored. The first due date remains the outstanding date until linked payment processing is implemented in LOS-020. The client data contract is prepared locally and live persistence remains unverified.
 
 ## Validation and write conventions
 
