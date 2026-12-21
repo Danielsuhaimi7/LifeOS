@@ -1,3 +1,4 @@
+import { formatMoney } from "../settings/preferences";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { Button, Card } from "../components/ui";
@@ -16,7 +17,7 @@ const frequencyLabels: Record<BillFrequency, string> = {
 };
 
 function currency(amountSen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(amountSen / 100);
+  return formatMoney(amountSen);
 }
 
 function displayDate(date: string) {

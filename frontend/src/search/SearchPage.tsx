@@ -1,3 +1,4 @@
+import { formatMoney } from "../settings/preferences";
 import { useEffect, useMemo, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { NavLink, useSearchParams } from "react-router";
@@ -78,7 +79,7 @@ function transactionResult(item: LifeTransaction, query: string, categories: Lif
 }
 
 function amountLabel(amountSen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(amountSen / 100);
+  return formatMoney(amountSen);
 }
 
 export function SearchPage() {

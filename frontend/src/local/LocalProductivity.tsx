@@ -4,6 +4,7 @@ import { billToday, validBillDate } from "../finance/billSchedule";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, dateLabel, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
 import { completeLocalTask, localId, type LocalAppointment, type LocalData, type LocalNote, type LocalTask } from "./localModel.ts";
 import { updateLocalData } from "./localStore";
+import { formatScheduledTime, getPreferences } from "../settings/preferences";
 
 export type ProductivitySection = "Tasks" | "Calendar" | "Notes";
 const taskFields: Field[] = [
@@ -74,7 +75,7 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
         </LocalRow>))}
       {section === "Tasks" && !data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).length && <LocalEmpty>No tasks in this view yet.</LocalEmpty>}
       {section === "Calendar" && (data.appointments.length ? [...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((item) =>
-        <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${item.start}–${item.end}${item.location ? ` · ${item.location}` : ""}`}>
+        <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${formatScheduledTime(item.date, item.start)} – ${formatScheduledTime(item.date, item.end)} · ${getPreferences().displayTimeZone}${item.location ? ` · ${item.location}` : ""}`}>
           <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.appointments, item.id)))} />
         </LocalRow>) : <LocalEmpty>No appointments yet.</LocalEmpty>)}
       {section === "Notes" && (data.notes.length ? data.notes.map((item) => <Card className="finance-budget-row" key={item.id}>

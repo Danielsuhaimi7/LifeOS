@@ -1,3 +1,4 @@
+import { formatDateKey } from "../settings/preferences";
 import { useState } from "react";
 import { Button, Card } from "../components/ui";
 import { useNotifications } from "./NotificationProvider";
@@ -25,7 +26,7 @@ export function NotificationCentre({ onOpen }: { onOpen: (target: NotificationTa
     <div className="finance-category-actions">{(["all", "unread", "read"] as const).map((value) =>
       <Button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)} variant={filter === value ? "secondary" : "ghost"}>{value[0].toUpperCase() + value.slice(1)}</Button>)}</div>
     {visible.length ? <div className="notification-list">{[...visible].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((item) => <Card key={item.id} className={`notification-item${item.readAt ? "" : " is-unread"}`}>
-      <div><span className="text-eyebrow">{item.readAt ? "READ" : "UNREAD"}</span><h2>{item.title}</h2><p>{item.detail}</p><small>Due {item.date.split("-").reverse().join("/")}</small></div>
+      <div><span className="text-eyebrow">{item.readAt ? "READ" : "UNREAD"}</span><h2>{item.title}</h2><p>{item.detail}</p><small>Due {formatDateKey(item.date)}</small></div>
       <div className="finance-category-actions"><Button onClick={() => { markRead(item.id, true); onOpen(item.target); }} variant="secondary">Open</Button>
         <Button onClick={() => markRead(item.id, !item.readAt)} variant="ghost">{item.readAt ? "Mark unread" : "Mark read"}</Button></div>
     </Card>)}</div> : <Card><p>{filter === "all" ? "No notifications yet." : `No ${filter} notifications.`}</p></Card>}

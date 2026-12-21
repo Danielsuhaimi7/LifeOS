@@ -47,3 +47,11 @@ excluded. Each source and due date identifies one inbox entry, with read state
 preserved as its status changes. History remains in the current browser.
 Closed-app delivery is unavailable under the current approach.
 
+## Settings and preferences
+
+LOS-032 adds browser-local appearance, numeric date format, MYR display,
+clock display time zone and calendar week-start preferences. Defaults remain
+light appearance, DD/MM/YYYY, RM, Kuala Lumpur and Sunday. Financial values
+remain in sen and schedules use Kuala Lumpur dates and times. Clock labels
+can show another time zone. Preferences can be restored to defaults in Settings.
+

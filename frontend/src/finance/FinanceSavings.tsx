@@ -1,3 +1,4 @@
+import { formatDateKey, formatMoney } from "../settings/preferences";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { Button, Card } from "../components/ui";
@@ -9,10 +10,10 @@ import {
 } from "./savingsRepository";
 
 function currency(sen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
+  return formatMoney(sen);
 }
 
-function displayDate(date: string) { return date.split("-").reverse().join("/"); }
+function displayDate(date: string) { return formatDateKey(date); }
 
 function GoalEditor({ goal, saving, onSave, onCancel }: {
   goal: SavingsGoal | null; saving: boolean; onSave: (input: SavingsGoalInput) => Promise<void>; onCancel: () => void;

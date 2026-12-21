@@ -25,6 +25,7 @@ import { SearchPage } from "./search/SearchPage";
 import { FinancePage } from "./finance/FinancePage";
 import { FinanceReportsPage } from "./finance/FinanceReportsPage";
 import { SettingsPage } from "./settings/SettingsPage";
+import { usePreferenceTheme } from "./settings/usePreferences";
 
 type NavigationItem = {
   label: string;
@@ -49,6 +50,7 @@ const moreNavigation = desktopNavigation.filter((item) =>
 );
 
 function App() {
+  usePreferenceTheme();
   return (
     <FirebaseAuthProvider>
       <BrowserRouter>

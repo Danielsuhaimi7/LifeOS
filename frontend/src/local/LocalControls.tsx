@@ -1,3 +1,4 @@
+import { formatDateKey, formatMoney } from "../settings/preferences";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, Card } from "../components/ui";
 import { parseSavingsAmount } from "../finance/savingsModel";
@@ -47,14 +48,14 @@ export function LocalEmpty({ children }: { children: ReactNode }) {
 }
 
 export function money(sen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
+  return formatMoney(sen);
 }
 export function amount(value: string) {
   const sen = parseSavingsAmount(value);
   if (sen === null) throw new Error("Enter a positive MYR amount with up to two decimal places.");
   return sen;
 }
-export function dateLabel(value: string) { return value ? value.split("-").reverse().join("/") : "No date"; }
+export function dateLabel(value: string) { return value ? formatDateKey(value) : "No date"; }
 export function options(values: string[]) { return values.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })); }
 export function removeRecord<T extends { id: string }>(items: T[], id: string) {
   const index = items.findIndex((item) => item.id === id);

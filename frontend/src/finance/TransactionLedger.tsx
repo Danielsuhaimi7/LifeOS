@@ -1,3 +1,4 @@
+import { formatDateKey, formatMoney } from "../settings/preferences";
 import { useMemo, useState, type ReactNode } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday } from "./billSchedule";
@@ -5,7 +6,7 @@ import { summarizeTransactions, type LedgerEntry, type LedgerKind } from "./tran
 import { downloadTransactionsCsv } from "./transactionExport";
 
 export function financeMoney(sen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
+  return formatMoney(sen);
 }
 const colors = ["#527b68", "#b47b4e", "#6389a7", "#9278a2", "#9b9b78", "#87918b"];
 export function TransactionLedger({ entries, onAdd, actions, canAdd = true }: {
@@ -45,7 +46,7 @@ export function TransactionLedger({ entries, onAdd, actions, canAdd = true }: {
       <p className="finance-planning-empty">Monthly totals exclude transfers.</p>
     </Card>
     <div className="ledger-days">{summary.days.length ? summary.days.map(([date, items]) => <section key={date}>
-      <h2 className="ledger-day-heading">{date.split("-").reverse().join("/")}</h2>
+      <h2 className="ledger-day-heading">{formatDateKey(date)}</h2>
       <Card className="ledger-day-card">{items.map((entry) => <div className="ledger-row" key={entry.id}>
         <span className={`transaction-kind-mark is-${entry.kind}`} aria-hidden="true">{entry.kind === "income" ? "↙" : entry.kind === "expense" ? "↗" : "⇄"}</span>
         <div className="finance-transaction-main"><strong>{entry.memo || entry.category || entry.kind}</strong><span>{[entry.category, entry.account].filter(Boolean).join(" · ")}</span></div>

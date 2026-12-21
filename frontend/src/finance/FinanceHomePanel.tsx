@@ -1,3 +1,4 @@
+import { formatDateKey } from "../settings/preferences";
 import { Button, Card } from "../components/ui";
 import { financeMoney } from "./TransactionLedger";
 import type { LedgerEntry } from "./transactionSummary";
@@ -35,7 +36,7 @@ export function RecentTransactions({ entries, onOpen }: { entries: LedgerEntry[]
     <div className="dashboard-section-heading"><div><p className="text-eyebrow">INCOME AND SPENDING</p><h2>Recent transactions</h2></div><Button onClick={onOpen} variant="ghost">View all</Button></div>
     <Card className="ledger-day-card">{recent.length ? recent.map((entry) => <div className="ledger-row" key={entry.id}>
       <span className={`transaction-kind-mark is-${entry.kind}`} aria-hidden="true">{entry.kind === "income" ? "↙" : entry.kind === "expense" ? "↗" : "⇄"}</span>
-      <div className="finance-transaction-main"><strong>{entry.memo || entry.category}</strong><span>{entry.date.split("-").reverse().join("/")} · {entry.account}</span></div>
+      <div className="finance-transaction-main"><strong>{entry.memo || entry.category}</strong><span>{formatDateKey(entry.date)} · {entry.account}</span></div>
       <strong className={`finance-transaction-amount is-${entry.kind}`}>{entry.kind === "expense" ? "−" : entry.kind === "income" ? "+" : "↔ "}{financeMoney(entry.amountSen)}</strong>
     </div>) : <p>No transactions yet.</p>}</Card>
   </section>;

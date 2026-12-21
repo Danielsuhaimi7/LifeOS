@@ -1,3 +1,4 @@
+import { formatDateKey } from "../settings/preferences";
 import { useState, type FormEvent } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday, validBillDate } from "./billSchedule";
@@ -31,7 +32,7 @@ export function BillPaymentEditor({ bill, dueDate, accounts, categories, saving,
   }
 
   return <Card className="finance-bill-editor">
-    <div><h3>Record payment · {bill.name}</h3><p>Due {dueDate.split("-").reverse().join("/")}</p></div>
+    <div><h3>Record payment · {bill.name}</h3><p>Due {formatDateKey(dueDate)}</p></div>
     <form className="finance-bill-form" onSubmit={(event) => void submit(event)}>
       <label className="task-field"><span>Paid amount (MYR)</span><div className="account-amount-input"><span>RM</span><input inputMode="decimal" onChange={(event) => setAmount(event.target.value)} required value={amount} /></div></label>
       <label className="task-field"><span>Paid from</span><select onChange={(event) => setAccountId(event.target.value)} required value={accountId}>{!activeAccounts.length && <option value="">No active accounts</option>}{activeAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>

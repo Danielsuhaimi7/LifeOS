@@ -10,6 +10,7 @@ import { subscribeToAccounts, type LifeAccount } from "../finance/accountReposit
 import { subscribeToTransactions, type LifeTransaction } from "../finance/transactionRepository";
 import { availableFunds, FinanceHomePanel, RecentTransactions } from "../finance/FinanceHomePanel";
 import type { LedgerEntry } from "../finance/transactionSummary";
+import { formatDisplayTime, getPreferences } from "../settings/preferences";
 
 const zone = "Asia/Kuala_Lumpur";
 
@@ -22,7 +23,7 @@ function dayLabel(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   return new Intl.DateTimeFormat("en-MY", { timeZone: zone, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month - 1, day)));
 }
-function timeLabel(value: Appointment["startAt"]) { return new Intl.DateTimeFormat("en-MY", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(value.toDate()); }
+function timeLabel(value: Appointment["startAt"]) { return formatDisplayTime(value.toDate()) + (getPreferences().displayTimeZone === zone ? "" : ` (${getPreferences().displayTimeZone})`); }
 function greeting() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";

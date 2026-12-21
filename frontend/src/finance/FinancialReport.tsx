@@ -1,3 +1,4 @@
+import { formatDateKey } from "../settings/preferences";
 import { useMemo, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday } from "./billSchedule";
@@ -33,7 +34,7 @@ export function FinancialReport({ transactions, repayments }: { transactions: Re
       <label className="task-field"><span>Through</span><input type="date" value={range.end} onChange={(event) => setRange({ ...range, end: event.target.value })} /></label>
     </div>}
     {!report ? <p className="task-form-error" role="alert">Choose a valid date range with the start on or before the end.</p> : <>
-      <p className="account-privacy-note">{range.start.split("-").reverse().join("/")} – {range.end.split("-").reverse().join("/")}</p>
+      <p className="account-privacy-note">{formatDateKey(range.start)} – {formatDateKey(range.end)}</p>
       <div className="report-totals">{[["Income", report.income], ["Expenses", report.expense], ["Net cash flow", report.net]].map(([label, value]) =>
         <Card key={label}><span>{label}</span><strong className={Number(value) < 0 ? "ledger-negative" : ""}>{financeMoney(Number(value))}</strong></Card>)}</div>
       <div className="report-columns">{[{ title: "Income by category", items: report.incomeCategories }, { title: "Expenses by category", items: report.expenseCategories }].map((group) =>
@@ -47,7 +48,7 @@ export function FinancialReport({ transactions, repayments }: { transactions: Re
       <Card className="report-card"><h2>Loan repayments</h2><div className="report-line"><span>Total paid</span><strong>{financeMoney(report.paid)}</strong></div>
         <div className="report-line"><span>Principal</span><strong>{financeMoney(report.principal)}</strong></div><div className="report-line"><span>Interest</span><strong>{financeMoney(report.interest)}</strong></div>
         <p className="account-privacy-note">Repayments are already included in expenses when recorded. These details are shown separately for reference.</p>
-        {report.payments.map((item) => <div className="report-line" key={item.id}><span>{item.loanName} · {item.date.split("-").reverse().join("/")}</span><strong>{financeMoney(item.amountSen)}</strong></div>)}
+        {report.payments.map((item) => <div className="report-line" key={item.id}><span>{item.loanName} · {formatDateKey(item.date)}</span><strong>{financeMoney(item.amountSen)}</strong></div>)}
       </Card>
     </>}
   </section>;

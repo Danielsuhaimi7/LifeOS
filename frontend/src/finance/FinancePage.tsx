@@ -1,3 +1,4 @@
+import { formatMoney } from "../settings/preferences";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { NavLink, useLocation } from "react-router";
 import { FirebaseError } from "firebase/app";
@@ -20,7 +21,7 @@ const accountTypeLabels: Record<AccountType, string> = {
 };
 
 function currency(valueInSen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", minimumFractionDigits: 2 }).format(valueInSen / 100);
+  return formatMoney(valueInSen);
 }
 
 function errorMessage(error: unknown) {

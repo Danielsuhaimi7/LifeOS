@@ -1,3 +1,4 @@
+import { formatScheduledTime, getPreferences } from "../settings/preferences";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { availableFunds, FinanceHomePanel, RecentTransactions, type FinanceDestination } from "../finance/FinanceHomePanel";
@@ -8,6 +9,8 @@ import { LocalQuickAdd } from "./LocalQuickAdd";
 import { NotificationProvider, useNotifications } from "../notifications/NotificationProvider";
 import { NotificationBell, NotificationCentre } from "../notifications/NotificationCentre";
 import type { NotificationSources } from "../notifications/notificationModel";
+import { PreferencesEditor } from "../settings/PreferencesEditor";
+import { usePreferenceTheme } from "../settings/usePreferences";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
 import { LocalEmpty, LocalHeading, LocalRow, dateLabel, money } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
@@ -43,7 +46,7 @@ function Home({ data, onFinance }: { data: LocalData; onFinance: (target: Financ
     <div className="dashboard-content-grid"><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><Button onClick={() => navigate("Tasks")} variant="ghost">View all</Button></div>
       {tasks.length ? <Card className="dashboard-task-list" padding="compact">{tasks.map((task) => <div className="dashboard-task-row" key={task.id}><span>○</span><div><strong>{task.title}</strong><span>{task.priority}</span></div></div>)}</Card> : <LocalEmpty>No tasks due today. Add one from Tasks.</LocalEmpty>}
     </section><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><Button onClick={() => navigate("Calendar")} variant="ghost">Calendar</Button></div>
-      {data.appointments.length ? <div className="dashboard-appointment-list">{[...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5).map((item) => <Card className="dashboard-appointment" padding="compact" key={item.id}><div className="dashboard-appointment-date"><strong>{item.date.slice(8)}</strong><span>{item.date.slice(5, 7)}</span></div><div><strong>{item.title}</strong><span>{dateLabel(item.date)} · {item.start}</span></div></Card>)}</div> : <LocalEmpty>No appointments yet.</LocalEmpty>}
+      {data.appointments.length ? <div className="dashboard-appointment-list">{[...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5).map((item) => <Card className="dashboard-appointment" padding="compact" key={item.id}><div className="dashboard-appointment-date"><strong>{item.date.slice(8)}</strong><span>{item.date.slice(5, 7)}</span></div><div><strong>{item.title}</strong><span>{dateLabel(item.date)} · {formatScheduledTime(item.date, item.start)} · {getPreferences().displayTimeZone}</span></div></Card>)}</div> : <LocalEmpty>No appointments yet.</LocalEmpty>}
     </section></div>
     <RecentTransactions entries={ledger} onOpen={() => onFinance("transactions")} />
   </div>;
@@ -94,11 +97,12 @@ function Settings({ act }: { act: (operation: () => void) => void }) {
         <Button onClick={() => { if (window.confirm("Delete all local LifeOS test records?")) act(() => { replaceLocalData(emptyLocalData()); clearHistory(); }); }} variant="ghost">Reset local workspace</Button>
       </div>
     </Card>
-    <Card className="finance-bill-editor"><h2>Regional defaults</h2><p>MYR · DD/MM/YYYY · Asia/Kuala_Lumpur · Sunday week start</p></Card>
+    <PreferencesEditor />
   </div>;
 }
 
 export function LocalApp() {
+  usePreferenceTheme();
   const data = useLocalData();
   const sources = useMemo<NotificationSources>(() => ({
     tasks: data.tasks.map((item) => ({ id: item.id, title: item.title, date: item.dueDate, done: item.done, category: item.category })),

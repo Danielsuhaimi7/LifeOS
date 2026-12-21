@@ -1,3 +1,4 @@
+import { formatDateKey, formatMoney } from "../settings/preferences";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { Button, Card } from "../components/ui";
@@ -6,7 +7,7 @@ import { assetTypeLabels, assetTypes, parseAssetValue, validateAsset, type Asset
 import { saveAsset, setAssetArchived, subscribeToAssets, type LifeAsset } from "./assetRepository";
 
 function currency(sen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
+  return formatMoney(sen);
 }
 
 function AssetEditor({ asset, saving, onSave, onCancel }: {
@@ -70,7 +71,7 @@ export function FinanceAssets({ onError }: { onError: (error: unknown) => void }
     {editor && <AssetEditor key={editor.asset?.id ?? "new"} asset={editor.asset} saving={saving} onSave={save} onCancel={() => setEditor(null)} />}
     <div className="finance-category-actions"><Button onClick={() => setArchived(false)} variant={archived ? "ghost" : "secondary"}>Active</Button><Button onClick={() => setArchived(true)} variant={archived ? "secondary" : "ghost"}>Archived</Button></div>
     {loading ? <p>Loading assets…</p> : !visible.length ? <Card className="finance-empty finance-empty--compact"><p>{archived ? "No archived assets." : "No manually valued assets yet."}</p></Card> : <div className="finance-budget-list">{visible.map((asset) => <Card className="finance-budget-row" key={asset.id}>
-      <div className="finance-budget-row-heading"><div><strong>{asset.name}</strong><span>{assetTypeLabels[asset.type]} · {currency(asset.valueSen)}</span><span>Valued {asset.valuedOn.split("-").reverse().join("/")}</span>{asset.note && <span>{asset.note}</span>}</div>
+      <div className="finance-budget-row-heading"><div><strong>{asset.name}</strong><span>{assetTypeLabels[asset.type]} · {currency(asset.valueSen)}</span><span>Valued {formatDateKey(asset.valuedOn)}</span>{asset.note && <span>{asset.note}</span>}</div>
         <div className="finance-category-actions"><Button onClick={() => setEditor({ asset })} variant="ghost">Edit</Button>
           {pending === asset.id ? <><Button disabled={saving} onClick={() => { if (user) void run(() => setAssetArchived(user.uid, asset.id, !asset.archived), () => setPending(null)); }} variant="ghost">Confirm</Button><Button onClick={() => setPending(null)} variant="ghost">Cancel</Button></> : <Button onClick={() => setPending(asset.id)} variant="ghost">{asset.archived ? "Restore" : "Archive"}</Button>}
         </div>

@@ -1,8 +1,9 @@
+import { formatMoney } from "../settings/preferences";
 import { Card } from "../components/ui";
 import type { NetWorth } from "./netWorthModel";
 
 function currency(sen: number) {
-  return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
+  return formatMoney(sen);
 }
 
 export function NetWorthSummary({ worth }: { worth: NetWorth }) {

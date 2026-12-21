@@ -5,6 +5,7 @@ import { Button, Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { ensureUserProfile, subscribeToTasks, type LifeTask } from "../tasks/taskRepository";
 import { deleteAppointment, saveAppointment, subscribeToAppointments, type Appointment, type AppointmentInput } from "./calendarRepository";
+import { formatDisplayTime, getPreferences } from "../settings/preferences";
 
 const zone = "Asia/Kuala_Lumpur";
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -25,8 +26,8 @@ function dateTimeValue(timestamp: Timestamp) {
 function fromDateTimeValue(value: string) { return Timestamp.fromDate(new Date(`${value}:00+08:00`)); }
 function formatDate(value: string, options: Intl.DateTimeFormatOptions) { return new Intl.DateTimeFormat("en-MY", { timeZone: zone, ...options }).format(parseKey(value)); }
 function formatMonth(value: string) { return formatDate(value, { month: "long", year: "numeric" }); }
-function formatTime(value: Timestamp) { return new Intl.DateTimeFormat("en-MY", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(value.toDate()); }
-function startOfWeek(value: string) { return addDays(value, -parseKey(value).getUTCDay()); }
+function formatTime(value: Timestamp) { return formatDisplayTime(value.toDate()); }
+function startOfWeek(value: string) { return addDays(value, -((parseKey(value).getUTCDay() + (getPreferences().weekStart === "monday" ? 6 : 0)) % 7)); }
 function todayKey() { return dateKey(new Date()); }
 function eventOnDay(item: Appointment, day: string) { return item.startAt.toMillis() < dayStart(addDays(day, 1)).toMillis() && item.endAt.toMillis() > dayStart(day).toMillis(); }
 function errorMessage(error: unknown) {
@@ -94,6 +95,7 @@ export function AppointmentEditor({ appointment, day, tasks, appointments, savin
 
 export function CalendarPage() {
   const { user } = useAuth();
+  const preferences = getPreferences();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [tasks, setTasks] = useState<LifeTask[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,11 +124,11 @@ export function CalendarPage() {
   const cells = useMemo(() => {
     const [year, month] = shownMonth.split("-").map(Number);
     const first = new Date(Date.UTC(year, month - 1, 1));
-    let cursor = addDays(first.toISOString().slice(0, 10), -first.getUTCDay());
+    let cursor = startOfWeek(first.toISOString().slice(0, 10));
     return Array.from({ length: 42 }, () => { const value = cursor; cursor = addDays(cursor, 1); return value; });
-  }, [shownMonth]);
+  }, [shownMonth, preferences.weekStart]);
   const selectedAppointments = useMemo(() => appointments.filter((item) => eventOnDay(item, selectedDay)).sort((a, b) => a.startAt.toMillis() - b.startAt.toMillis()), [appointments, selectedDay]);
-  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(selectedDay), index)), [selectedDay]);
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(selectedDay), index)), [selectedDay, preferences.weekStart]);
 
   async function save(input: AppointmentInput, id?: string) {
     if (!user) return;
@@ -157,9 +159,9 @@ export function CalendarPage() {
     {error && <p className="tasks-error" role="alert">{error}</p>}
     {editorOpen && <AppointmentEditor key={editing?.id ?? `new-${selectedDay}`} appointment={editing} day={selectedDay} tasks={tasks} appointments={appointments} saving={saving} onSave={save} onDelete={remove} onCancel={() => { setEditorOpen(false); setEditing(null); }} />}
     <Card className="calendar-shell">
-      <div className="calendar-toolbar"><div><h2>{formatMonth(`${shownMonth}-01`)}</h2><p className="text-muted">All times in Kuala Lumpur</p></div><div className="calendar-nav"><Button aria-label="Previous month" onClick={() => moveMonth(-1)} variant="ghost">‹</Button><Button onClick={() => { setSelectedDay(todayKey()); setShownMonth(todayKey().slice(0, 7)); }} variant="ghost">Today</Button><Button aria-label="Next month" onClick={() => moveMonth(1)} variant="ghost">›</Button></div></div>
+      <div className="calendar-toolbar"><div><h2>{formatMonth(`${shownMonth}-01`)}</h2><p className="text-muted">Calendar dates in Kuala Lumpur · Clock labels: {preferences.displayTimeZone}</p></div><div className="calendar-nav"><Button aria-label="Previous month" onClick={() => moveMonth(-1)} variant="ghost">‹</Button><Button onClick={() => { setSelectedDay(todayKey()); setShownMonth(todayKey().slice(0, 7)); }} variant="ghost">Today</Button><Button aria-label="Next month" onClick={() => moveMonth(1)} variant="ghost">›</Button></div></div>
       <div className="calendar-week-strip" aria-label="Choose a day">{weekDays.map((day) => <button aria-pressed={selectedDay === day} className={selectedDay === day ? "calendar-week-day is-selected" : "calendar-week-day"} key={day} onClick={() => { setSelectedDay(day); setShownMonth(day.slice(0, 7)); }} type="button"><span>{weekdays[parseKey(day).getUTCDay()]}</span><strong>{parseKey(day).getUTCDate()}</strong><small>{appointments.filter((item) => eventOnDay(item, day)).length || " "}</small></button>)}</div>
-      <div className="calendar-grid" role="grid" aria-label={formatMonth(`${shownMonth}-01`)}>{weekdays.map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}{cells.map((day) => {
+      <div className="calendar-grid" role="grid" aria-label={formatMonth(`${shownMonth}-01`)}>{(preferences.weekStart === "monday" ? [...weekdays.slice(1), weekdays[0]] : weekdays).map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}{cells.map((day) => {
         const items = appointments.filter((item) => eventOnDay(item, day));
         return <button aria-label={`${formatDate(day, { weekday: "long", day: "numeric", month: "long" })}${items.length ? `, ${items.length} appointments` : ""}`} aria-pressed={selectedDay === day} className={`calendar-day${day.slice(0, 7) !== shownMonth ? " is-outside" : ""}${selectedDay === day ? " is-selected" : ""}${day === todayKey() ? " is-today" : ""}`} key={day} onClick={() => { setSelectedDay(day); setShownMonth(day.slice(0, 7)); }} role="gridcell" type="button"><span>{parseKey(day).getUTCDate()}</span>{items.slice(0, 2).map((item) => <span className="calendar-day-event" key={item.id}>{item.title}</span>)}{items.length > 2 && <small>+{items.length - 2} more</small>}</button>;
       })}</div>
