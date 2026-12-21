@@ -1,3 +1,6 @@
+import { moveChecklistItem } from "../components/checklistOrder";
+import { ChecklistItemRow } from "../components/ChecklistItemRow";
+import { NoteActions } from "../components/NoteActions";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { FirebaseError } from "firebase/app";
 import { Button, Card } from "../components/ui";
@@ -72,7 +75,6 @@ export function NotesPage() {
   const [showFolderForm, setShowFolderForm] = useState(false);
   const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const version = useRef(0);
   const saveTimer = useRef<number | null>(null);
 
@@ -191,17 +193,21 @@ export function NotesPage() {
     catch (value) { setError(errorMessage(value)); }
   }
 
-  async function removeSelectedNote() {
-    if (!user || !selectedNoteId) return;
-    try { await deleteNote(user.uid, selectedNoteId); setSelectedNoteId(""); setDraft(null); setDirty(false); setConfirmDelete(false); setError(""); }
-    catch (value) { setError(errorMessage(value)); }
+  async function removeNoteById(id: string) {
+    if (!user) return;
+    try {
+      await deleteNote(user.uid, id);
+      if (selectedNoteId === id) { setSelectedNoteId(""); setDraft(null); setDirty(false); }
+      setError("");
+    } catch (value) { setError(errorMessage(value)); }
   }
 
   async function selectNote(note: LifeNote) {
-    if (!await flushDraft()) return;
+    if (!await flushDraft()) return false;
     version.current += 1;
     setSelectedNoteId(note.id); setDraft({ title: note.title, body: note.body, kind: note.kind, folderId: note.folderId, taskId: note.taskId, appointmentId: note.appointmentId });
-    setDirty(false); setSaveState("saved"); setConfirmDelete(false);
+    setDirty(false); setSaveState("saved");
+    return true;
   }
 
   function changeKind(kind: NoteKind) {
@@ -213,7 +219,7 @@ export function NotesPage() {
     if (!draft) return;
     const items = checklistItems(draft.body);
     items[index] = { ...items[index], ...change };
-    changeDraft({ body: checklistBody(items) });
+    changeDraft({ body: checklistBody(change.checked === undefined ? items : moveChecklistItem(items, index, change.checked)) });
   }
 
   const checklistCount = draft?.kind === "checklist" ? checklistItems(draft.body) : [];
@@ -231,13 +237,13 @@ export function NotesPage() {
           {folders.map((folder) => <div className="notes-folder-row" key={folder.id}>{renamingFolder === folder.id ? <div className="notes-rename"><input aria-label="Folder name" maxLength={60} onChange={(event) => setRenameValue(event.target.value)} value={renameValue} /><Button onClick={() => void saveRenameFolder(folder.id)} variant="ghost">Save</Button><Button onClick={() => setRenamingFolder(null)} variant="ghost">×</Button></div> : <><button className={folderFilter === folder.id ? "notes-folder is-selected" : "notes-folder"} onClick={() => setFolderFilter(folder.id)} type="button">{folder.name}<span>{notes.filter((note) => note.folderId === folder.id).length}</span></button><Button aria-label={`Rename ${folder.name}`} onClick={() => { setRenamingFolder(folder.id); setRenameValue(folder.name); }} variant="ghost">···</Button></>}</div>)}
         </div>
         {showFolderForm ? <form className="notes-folder-form" onSubmit={(event) => void addFolder(event)}><input autoFocus aria-label="New folder name" maxLength={60} onChange={(event) => setFolderName(event.target.value)} placeholder="Folder name" value={folderName} /><Button disabled={!folderName.trim()} type="submit" variant="secondary">Create</Button></form> : <Button className="notes-add-folder" onClick={() => setShowFolderForm(true)} variant="ghost">＋ New folder</Button>}
-        <div className="notes-index" aria-label="Notes">{loading ? <p className="text-muted">Loading notes…</p> : visibleNotes.length === 0 ? <p className="notes-index-empty">{search ? "No notes match your search." : "No notes in this view yet."}</p> : visibleNotes.map((note) => <button aria-current={selectedNoteId === note.id ? "page" : undefined} className={selectedNoteId === note.id ? "notes-index-item is-selected" : "notes-index-item"} key={note.id} onClick={() => selectNote(note)} type="button"><strong>{note.title || "Untitled note"}</strong><span>{notePreview(note)}</span><small>{relativeEdited(note)}</small></button>)}</div>
+        <div className="notes-index" aria-label="Notes">{loading ? <p className="text-muted">Loading notes…</p> : visibleNotes.length === 0 ? <p className="notes-index-empty">{search ? "No notes match your search." : "No notes in this view yet."}</p> : visibleNotes.map((note) => <div className="notes-index-row" key={note.id}><button aria-current={selectedNoteId === note.id ? "page" : undefined} className={selectedNoteId === note.id ? "notes-index-item is-selected" : "notes-index-item"} onClick={() => void selectNote(note)} type="button"><strong>{note.title || "Untitled note"}</strong><span>{notePreview(note)}</span><small>{relativeEdited(note)}</small></button><NoteActions title={note.title || "Untitled note"} onDelete={() => void removeNoteById(note.id)} /></div>)}</div>
       </Card>
       {draft && selectedNoteId ? <Card className="notes-editor">
-        <div className="notes-editor-toolbar"><span className={`notes-save-state is-${saveState}`} role="status">{saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Saved"}</span><div>{confirmDelete ? <><span className="notes-delete-question">Delete this note?</span><Button onClick={() => void removeSelectedNote()} variant="ghost">Confirm</Button><Button onClick={() => setConfirmDelete(false)} variant="ghost">Keep note</Button></> : <Button onClick={() => setConfirmDelete(true)} variant="ghost">Delete</Button>}</div></div>
+        <div className="notes-editor-toolbar"><span className={`notes-save-state is-${saveState}`} role="status">{saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Saved"}</span></div>
         <input className="notes-title-input" aria-label="Note title" maxLength={160} onChange={(event) => changeDraft({ title: event.target.value })} placeholder="Untitled note" value={draft.title} />
         <div className="notes-meta-fields"><label className="task-field"><span>Type</span><select onChange={(event) => changeKind(event.target.value as NoteKind)} value={draft.kind}><option value="plain">Plain text</option><option value="checklist">Checklist</option></select></label><label className="task-field"><span>Folder</span><select onChange={(event) => changeDraft({ folderId: event.target.value || null })} value={draft.folderId ?? ""}><option value="">Unfiled</option>{folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label><label className="task-field"><span>Link task <small>(optional)</small></span><select onChange={(event) => changeDraft({ taskId: event.target.value || null })} value={draft.taskId ?? ""}><option value="">No task</option>{tasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}</select></label><label className="task-field"><span>Link appointment <small>(optional)</small></span><select onChange={(event) => changeDraft({ appointmentId: event.target.value || null })} value={draft.appointmentId ?? ""}><option value="">No appointment</option>{appointments.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label></div>
-        {draft.kind === "plain" ? <textarea className="notes-body-input" aria-label="Note text" maxLength={20000} onChange={(event) => changeDraft({ body: event.target.value })} placeholder="Start writing…" value={draft.body} /> : <div className="notes-checklist"><div className="notes-checklist-summary">{doneCount} of {checklistCount.length} complete</div>{checklistCount.map((item, index) => <div className="notes-checklist-row" key={index}><input aria-label={`Mark ${item.text || "item"} complete`} checked={item.checked} onChange={(event) => updateChecklist(index, { checked: event.target.checked })} type="checkbox" /><input aria-label={`Checklist item ${index + 1}`} maxLength={1000} onChange={(event) => updateChecklist(index, { text: event.target.value })} placeholder="Checklist item" value={item.text} /><Button aria-label="Remove checklist item" onClick={() => changeDraft({ body: checklistBody(checklistCount.filter((_, itemIndex) => itemIndex !== index)) })} variant="ghost">×</Button></div>)}<Button onClick={() => changeDraft({ body: checklistBody([...checklistCount, { text: "", checked: false }]) })} variant="ghost">＋ Add item</Button></div>}
+        {draft.kind === "plain" ? <textarea className="notes-body-input" aria-label="Note text" maxLength={20000} onChange={(event) => changeDraft({ body: event.target.value })} placeholder="Start writing…" value={draft.body} /> : <div className="notes-checklist"><div className="notes-checklist-summary">{doneCount} of {checklistCount.length} complete</div>{checklistCount.map((item, index) => <ChecklistItemRow key={index} text={item.text} checked={item.checked} onChange={(change) => updateChecklist(index, change)} onDelete={() => changeDraft({ body: checklistBody(checklistCount.filter((_, itemIndex) => itemIndex !== index)) })} />)}<Button onClick={() => changeDraft({ body: checklistBody([...checklistCount, { text: "", checked: false }]) })} variant="ghost">＋ Add item</Button></div>}
         <div className="notes-editor-footer"><span>{draft.kind === "checklist" ? `${doneCount}/${checklistCount.length} items complete` : `${draft.body.length.toLocaleString()} / 20,000 characters`}</span><span>{[draft.taskId && `Task: ${tasks.find((task) => task.id === draft.taskId)?.title ?? "Unavailable"}`, draft.appointmentId && `Appointment: ${appointments.find((item) => item.id === draft.appointmentId)?.title ?? "Unavailable"}`].filter(Boolean).join(" · ") || "Private to your account"}</span></div>
       </Card> : <Card className="notes-empty"><span aria-hidden="true">✦</span><h2>{loading ? "Loading your notes…" : "A quiet place for your thoughts"}</h2><p>{loading ? "" : "Create a note or checklist to get started."}</p>{!loading && <Button onClick={() => void addNote()} variant="secondary">Create a note</Button>}</Card>}
     </div>

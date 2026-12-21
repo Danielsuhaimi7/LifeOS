@@ -1,5 +1,8 @@
+import { moveChecklistItem } from "../components/checklistOrder";
+import { ChecklistItemRow } from "../components/ChecklistItemRow";
+import { NoteActions } from "../components/NoteActions";
 import { compareCompletion } from "../tasks/taskOrdering";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday, validBillDate } from "../finance/billSchedule";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, dateLabel, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
@@ -40,6 +43,30 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
   const catalog = useCatalog("local");
   const [editing, setEditing] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
+  useEffect(() => {
+    if (section === "Notes" && editing) {
+      const editor = document.getElementById("local-note-editor");
+      editor?.scrollIntoView({ block: "start" });
+      editor?.querySelector("input")?.focus({ preventScroll: true });
+    }
+  }, [section, editing]);
+  function changeLocalChecklist(id: string, index: number, change: { text?: string; checked?: boolean } | null) {
+    act(() => updateLocalData((draft) => {
+      const note = draft.notes.find((item) => item.id === id);
+      if (!note) return;
+      const lines = note.body ? note.body.split("\n") : [];
+      const items = lines.map((line) => {
+        const match = line.match(/^(?:- )?\[([x ])\] ?(.*)$/i);
+        return match ? { checked: match[1].toLowerCase() === "x", text: match[2] } : { checked: false, text: line };
+      });
+      if (!items[index]) return;
+      if (change === null) items.splice(index, 1);
+      else items[index] = { ...items[index], ...change };
+      const prefix = lines[0]?.startsWith("- ") ? "- " : "";
+      const ordered = change?.checked === undefined ? items : moveChecklistItem(items, index, change.checked);
+      note.body = ordered.map((item) => prefix + "[" + (item.checked ? "x" : " ") + "] " + item.text).join("\n");
+    }));
+  }
   const today = billToday();
   const singular = section === "Tasks" ? "task" : section === "Calendar" ? "appointment" : "note";
   const task = section === "Tasks" ? data.tasks.find((item) => item.id === editing) : undefined;
@@ -68,7 +95,7 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
   return <div className={section === "Tasks" ? "tasks-page" : section === "Calendar" ? "calendar-page" : "notes-page"}>
     <LocalHeading eyebrow="YOUR PERSONAL SPACE" title={section} description={section === "Tasks" ? "Organize tasks and recurring commitments." : section === "Calendar" ? "Plan appointments and see your schedule." : "Keep notes and checklists together."}
       action={<Button onClick={() => setEditing("new")} variant="primary">＋ Add {singular}</Button>} />
-    {editing && <LocalEditor key={editing} title={`${editing === "new" ? "Add" : "Edit"} ${singular}`} fields={section === "Tasks" ? taskFields.map((field) => field.name === "category" ? { ...field, suggestions: categorySuggestions(catalog, "task") } : field) : section === "Calendar" ? appointmentFields : noteFields} initial={initial} onSave={save} onCancel={() => setEditing(null)} />}
+    {editing && <div id={section === "Notes" ? "local-note-editor" : undefined}><LocalEditor key={editing} title={`${editing === "new" ? "Add" : "Edit"} ${singular}`} fields={section === "Tasks" ? taskFields.map((field) => field.name === "category" ? { ...field, suggestions: categorySuggestions(catalog, "task") } : field) : section === "Calendar" ? appointmentFields : noteFields} initial={initial} onSave={save} onCancel={() => setEditing(null)} /></div>}
     {section === "Tasks" && <div className="finance-category-actions">{(["all", "open", "done"] as const).map((item) => <Button key={item} onClick={() => setFilter(item)} variant={filter === item ? "secondary" : "ghost"}>{item === "done" ? "Completed" : item === "open" ? "Open" : "All"}</Button>)}</div>}
     <div className="preview-cards">
       {section === "Tasks" && (data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).sort((a, b) => compareCompletion(a.done, b.done) || a.dueDate.localeCompare(b.dueDate)).map((item) =>
@@ -82,15 +109,13 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
         <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${formatScheduledTime(item.date, item.start)} – ${formatScheduledTime(item.date, item.end)} · ${getPreferences().displayTimeZone}${item.location ? ` · ${item.location}` : ""}`}>
           <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.appointments, item.id)))} />
         </LocalRow>) : <LocalEmpty>No appointments yet.</LocalEmpty>)}
-      {section === "Notes" && (data.notes.length ? data.notes.map((item) => <Card className="finance-budget-row" key={item.id}>
-        <div className="finance-budget-row-heading"><div><strong>{item.title}</strong><span>{item.kind}{item.folder ? ` · ${item.folder}` : ""}</span></div><div className="finance-category-actions"><RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.notes, item.id)))} /></div></div>
-        {item.kind === "plain" ? <p className="local-note-body">{item.body}</p> : item.body.split("\n").map((line, index) => <label className="local-check" key={index}><input type="checkbox" checked={line.startsWith("[x] ")} onChange={() => act(() => updateLocalData((draft) => {
-          const found = draft.notes.find((entry) => entry.id === item.id);
-          if (!found) return;
-          const lines = found.body.split("\n");
-          lines[index] = line.startsWith("[x] ") ? `[ ] ${line.slice(4)}` : `[x] ${line.replace(/^\[ \] /, "")}`;
-          found.body = lines.join("\n");
-        }))} />{line.replace(/^\[[ x]\] /, "") || "Checklist item"}</label>)}
+      {section === "Notes" && (data.notes.length ? data.notes.map((item) => <Card className="finance-budget-row local-record-card" key={item.id}>
+        <div className="finance-budget-row-heading"><div><button type="button" className="local-note-title" onClick={() => setEditing(item.id)}>{item.title || "Untitled note"}</button><span>{item.kind}{item.folder ? ` · ${item.folder}` : ""}</span></div><div className="finance-category-actions"><NoteActions title={item.title || "Untitled note"} onDelete={() => act(() => { updateLocalData((draft) => removeRecord(draft.notes, item.id)); if (editing === item.id) setEditing(null); })} /></div></div>
+        {item.kind === "plain" ? <p className="local-note-body">{item.body}</p> : item.body && item.body.split("\n").map((line, index) => {
+          const match = line.match(/^(?:- )?\[([x ])\] ?(.*)$/i);
+          return <ChecklistItemRow key={index} text={match ? match[2] : line} checked={match?.[1].toLowerCase() === "x"}
+            onChange={(change) => changeLocalChecklist(item.id, index, change)} onDelete={() => changeLocalChecklist(item.id, index, null)} />;
+        })}
       </Card>) : <LocalEmpty>No notes yet.</LocalEmpty>)}
     </div>
   </div>;
