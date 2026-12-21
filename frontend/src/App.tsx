@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
   NavLink,
@@ -17,15 +17,16 @@ import {
   SignInPage,
 } from "./auth/AuthPages";
 import { FirebaseAuthProvider, useAuth } from "./auth/FirebaseAuthProvider";
-import { TasksPage } from "./tasks/TasksPage";
-import { CalendarPage } from "./calendar/CalendarPage";
-import { NotesPage } from "./notes/NotesPage";
 import { DashboardPage } from "./dashboard/DashboardPage";
-import { SearchPage } from "./search/SearchPage";
-import { FinancePage } from "./finance/FinancePage";
-import { FinanceReportsPage } from "./finance/FinanceReportsPage";
-import { SettingsPage } from "./settings/SettingsPage";
 import { usePreferenceTheme } from "./settings/usePreferences";
+
+const TasksPage = lazy(() => import("./tasks/TasksPage").then((module) => ({ default: module.TasksPage })));
+const CalendarPage = lazy(() => import("./calendar/CalendarPage").then((module) => ({ default: module.CalendarPage })));
+const NotesPage = lazy(() => import("./notes/NotesPage").then((module) => ({ default: module.NotesPage })));
+const SearchPage = lazy(() => import("./search/SearchPage").then((module) => ({ default: module.SearchPage })));
+const FinancePage = lazy(() => import("./finance/FinancePage").then((module) => ({ default: module.FinancePage })));
+const FinanceReportsPage = lazy(() => import("./finance/FinanceReportsPage").then((module) => ({ default: module.FinanceReportsPage })));
+const SettingsPage = lazy(() => import("./settings/SettingsPage").then((module) => ({ default: module.SettingsPage })));
 
 type NavigationItem = {
   label: string;
@@ -77,12 +78,17 @@ function AppLayout() {
 
 function AppLayoutContent() {
   const location = useLocation();
+  const previousPath = useRef(location.pathname);
   const navigate = useNavigate();
   const { user, error, signOutUser } = useAuth();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   useEffect(() => {
     setIsMoreOpen(false);
+    if (previousPath.current !== location.pathname) {
+      document.getElementById("main-content")?.focus();
+      previousPath.current = location.pathname;
+    }
   }, [location.pathname]);
 
   const isMoreActive = moreNavigation.some((item) =>
@@ -130,7 +136,7 @@ function AppLayoutContent() {
         {error && <p className="auth-inline-error" role="alert">{error}</p>}
 
         <div className="page-content" id="main-content" tabIndex={-1}>
-          <Routes>
+          <Suspense fallback={<p role="status">Loading page…</p>}><Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
@@ -142,7 +148,7 @@ function AppLayoutContent() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/notifications" element={<NotificationCentre onOpen={(target) => navigate("/" + target)} />} />
             <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          </Routes></Suspense>
         </div>
 
         <footer className="app-footer">

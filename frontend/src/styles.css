@@ -289,7 +289,7 @@ a {
     gap: 5px;
     border-radius: var(--radius-md);
     color: var(--color-text-subtle);
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .mobile-more-button {
@@ -1203,4 +1203,20 @@ a {
   .calendar-appointment-time { grid-column: 1; font-size: var(--font-size-xs); }
   .calendar-appointment-main { grid-column: 1; grid-row: 2; }
   .calendar-appointment > .button { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* Keep keyboard focus visible across controls and page navigation */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible,
+.task-field :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

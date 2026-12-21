@@ -1,5 +1,5 @@
 import { formatScheduledTime, getPreferences } from "../settings/preferences";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { availableFunds, FinanceHomePanel, RecentTransactions, type FinanceDestination } from "../finance/FinanceHomePanel";
 import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
@@ -114,7 +114,14 @@ export function LocalApp() {
 
 function LocalAppContent({ data }: { data: LocalData }) {
   const [section, setSection] = useState<Section>(route);
+  const previousSection = useRef(section);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (previousSection.current !== section) {
+      document.getElementById("main-content")?.focus();
+      previousSection.current = section;
+    }
+  }, [section]);
   const [financeTarget, setFinanceTarget] = useState<FinanceDestination | LedgerKind | "transactions" | undefined>();
   function openFinance(target: FinanceDestination | LedgerKind | "transactions") { setFinanceTarget(target); navigate("Finance"); }
   useEffect(() => {
@@ -130,9 +137,10 @@ function LocalAppContent({ data }: { data: LocalData }) {
     {sections.map((item) => <button key={item} type="button" className={`nav-link${section === item ? " active" : ""}`} aria-current={section === item ? "page" : undefined} onClick={() => { setFinanceTarget(undefined); navigate(item); }}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
   </nav>;
   return <main className="app-shell">
+    <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>Skip to content</a>
     <aside className="sidebar"><div className="brand"><span className="brand-mark">L</span><span>LifeOS</span></div>{nav()}<p className="sidebar-note">A little more clarity, every day.</p></aside>
     <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><div className="account-actions"><span className="local-indicator">Local workspace</span><NotificationBell onOpen={() => navigate("Notifications")} /><LocalQuickAdd data={data} /></div></header>{nav(true)}
-      <div className="page-content">
+      <div className="page-content" id="main-content" tabIndex={-1}>
         {(error || localLoadError()) && <p className="tasks-error" role="alert">{error || localLoadError()}</p>}
         {section === "Home" && <Home data={data} onFinance={openFinance} />}
         {(["Tasks", "Calendar", "Notes"] as string[]).includes(section) && <LocalProductivity key={section} section={section as ProductivitySection} data={data} act={act} />}
