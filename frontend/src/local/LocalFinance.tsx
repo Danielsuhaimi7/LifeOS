@@ -32,7 +32,7 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
   const quickKind = initialTarget === "income" || initialTarget === "expense" || initialTarget === "transfer" ? initialTarget : undefined;
   const [tab, setTab] = useState<Tab>(quickKind || initialTarget === "transactions" ? "Transactions" : initialTarget === "bills" ? "Bills" : initialTarget === "savings" ? "Savings" : "Accounts");
   const [newKind, setNewKind] = useState<LedgerKind>(quickKind ?? "expense");
-  const [editor, setEditor] = useState<{ kind: EditorKind; id: string } | null>(quickKind && data.accounts.some((item) => !item.archived) ? { kind: "transaction", id: "new" } : null);
+  const [editor, setEditor] = useState<{ kind: EditorKind; id: string; dueDate?: string } | null>(quickKind && data.accounts.some((item) => !item.archived) ? { kind: "transaction", id: "new" } : null);
   useEffect(() => {
     if (initialTarget === "net-worth") document.getElementById("net-worth")?.scrollIntoView();
   }, [initialTarget]);
@@ -46,7 +46,15 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
   const loan = editor && ["loan", "repayment"].includes(editor.kind) ? data.loans.find((item) => item.id === editor.id) : undefined;
   const goal = editor && ["goal", "contribution"].includes(editor.kind) ? data.goals.find((item) => item.id === editor.id) : undefined;
   const asset = editor?.kind === "asset" ? data.assets.find((item) => item.id === editor.id) : undefined;
-  function open(kind: EditorKind, id = "new", transactionKind: LedgerKind = "expense") { setNewKind(transactionKind); setEditor({ kind, id }); }
+  function open(kind: EditorKind, id = "new", transactionKind: LedgerKind = "expense") {
+    let dueDate: string | undefined;
+    if (kind === "billPayment") {
+      const bill = data.bills.find((item) => item.id === id);
+      if (bill) dueDate = firstUnpaidBillOccurrence(bill.dueDate, bill.frequency, new Set(data.billPayments.filter((item) => item.billId === id).map((item) => item.dueDate)))?.date;
+    }
+    if (kind === "repayment") dueDate = data.loans.find((item) => item.id === id)?.nextDueDate;
+    setNewKind(transactionKind); setEditor({ kind, id, dueDate });
+  }
   function switchTab(next: Tab) { setTab(next); setEditor(null); }
 
   function editorFields(): Field[] {
@@ -117,7 +125,8 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
           break;
         }
         case "billPayment":
-          recordLocalBillPayment(draft, { billId: id, accountId: values.accountId, amountSen: amount(values.amount), date: date(values.date) }, { payment: localId(), transaction: localId() });
+          if (!editor.dueDate) throw new Error("Reopen the bill payment form.");
+          recordLocalBillPayment(draft, { billId: id, dueDate: editor.dueDate, accountId: values.accountId, amountSen: amount(values.amount), date: date(values.date) }, { payment: localId(), transaction: localId() });
           break;
         case "loan": {
           const originalPrincipalSen = parseLoanAmount(values.original);
@@ -131,7 +140,8 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
           break;
         }
         case "repayment":
-          recordLocalRepayment(draft, { loanId: id, accountId: values.accountId, amountSen: amount(values.amount), principalSen: parseLoanAmount(values.principal, true) ?? -1, date: date(values.date) }, { repayment: localId(), transaction: localId() });
+          if (!editor.dueDate) throw new Error("Reopen the repayment form.");
+          recordLocalRepayment(draft, { loanId: id, dueDate: editor.dueDate, accountId: values.accountId, amountSen: amount(values.amount), principalSen: parseLoanAmount(values.principal, true) ?? -1, date: date(values.date) }, { repayment: localId(), transaction: localId() });
           break;
         case "goal": {
           const next = { id: recordId, name: required(values.name), targetSen: amount(values.target), targetDate: values.targetDate ? date(values.targetDate) : null, archived: goal?.archived ?? false, savedSen: goal?.savedSen ?? 0 };
