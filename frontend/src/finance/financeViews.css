@@ -152,3 +152,26 @@
 .home-balance-toggle:hover, .home-account-controls button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .home-account-controls { display: flex; align-items: center; justify-content: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .home-account-controls button { font-size: 1.5rem; }
+
+/* Quick add uses a bottom sheet on narrow screens */
+@media (max-width: 720px), (pointer: coarse) and (max-width: 950px) {
+  .quick-add-dialog {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 90dvh;
+    margin: 0;
+    padding: var(--mobile-card-padding) var(--mobile-gutter) calc(var(--mobile-card-padding) + env(safe-area-inset-bottom));
+    border-radius: var(--mobile-sheet-radius) var(--mobile-sheet-radius) 0 0;
+  }
+  .quick-add-options .button { min-height: var(--mobile-touch-target); }
+  .quick-add-trigger { width: 52px; height: 52px; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 720px) {
+  .quick-add-dialog[open] { animation: sheet-enter 160ms ease-out; }
+  @keyframes sheet-enter {
+    from { transform: translateY(12px); opacity: 0.8; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}

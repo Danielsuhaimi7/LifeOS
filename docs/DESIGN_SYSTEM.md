@@ -16,3 +16,16 @@ Component styles are in frontend/src/design-system/components.css. Layout-specif
 ## Accessibility
 Use semantic elements, visible keyboard focus, accessible labels for icon-only controls, and respect reduced-motion preferences. Maintain usable contrast and touch target sizes.
 
+
+## Shared mobile system
+
+LOS-039 defines a 44px minimum touch target, responsive page gutters,
+card padding, bottom navigation height and sheet radius in the shared tokens.
+Mobile navigation uses labelled icons in the local and connected workspaces.
+Quick Add opens as a bottom sheet on narrow screens and a centred dialog on
+desktop. Sheet animation respects reduced-motion preferences. Navigation and
+content account for the device safe area.
+
+Use the shared Button and Card primitives and the mobile tokens when adding
+screens. Test at 320px, an iPhone-sized viewport and desktop widths, including
+keyboard navigation and both appearance modes.

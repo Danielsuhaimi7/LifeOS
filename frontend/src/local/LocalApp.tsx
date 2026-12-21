@@ -1,3 +1,4 @@
+import { MobileNavIcon } from "../components/MobileNavIcon";
 import { HomeWidgetLayout } from "../dashboard/HomeWidgetLayout";
 import { HomeWidgetSettings } from "../settings/HomeWidgetSettings";
 import { LocalCalendar } from "./LocalCalendar";
@@ -127,8 +128,8 @@ function LocalAppContent({ data }: { data: LocalData }) {
   const primarySections: Section[] = ["Home", "Tasks", "Calendar", "Finance"];
   const nav = (mobile = false) => mobile ? <>
     <nav className="local-mobile-nav" aria-label="Mobile sections">
-      {primarySections.map((item) => <button key={item} type="button" className={"mobile-nav-link" + (section === item ? " active" : "")} aria-current={section === item ? "page" : undefined} onClick={() => selectSection(item)}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
-      <button type="button" className="mobile-more-button" aria-expanded={moreOpen} aria-controls="local-more-menu" onClick={() => setMoreOpen(!moreOpen)}><span className="nav-dot" aria-hidden="true" />More</button>
+      {primarySections.map((item) => <button key={item} type="button" className={"mobile-nav-link" + (section === item ? " active" : "")} aria-current={section === item ? "page" : undefined} onClick={() => selectSection(item)}><MobileNavIcon name={item} />{item}</button>)}
+      <button type="button" className="mobile-more-button" aria-expanded={moreOpen} aria-controls="local-more-menu" onClick={() => setMoreOpen(!moreOpen)}><MobileNavIcon name="More" />More</button>
     </nav>
     {moreOpen && <nav id="local-more-menu" className="local-more-menu" aria-label="More sections">
       {sections.filter((item) => !primarySections.includes(item)).map((item) => <button key={item} type="button" className="nav-link" onClick={() => selectSection(item)}>{item}</button>)}

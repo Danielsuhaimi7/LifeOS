@@ -60,3 +60,12 @@
   --color-negative: #ffaca1;
 }
 
+
+/* Shared mobile design tokens */
+:root {
+  --mobile-touch-target: 44px;
+  --mobile-gutter: clamp(1rem, 4.5vw, 1.5rem);
+  --mobile-card-padding: 1rem;
+  --mobile-sheet-radius: 1.5rem;
+  --mobile-nav-height: 64px;
+}

@@ -1,3 +1,4 @@
+import { MobileNavIcon } from "./components/MobileNavIcon";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
@@ -165,7 +166,7 @@ function AppLayoutContent() {
           onClick={() => setIsMoreOpen((open) => !open)}
           variant="ghost"
         >
-          <span className="nav-dot" aria-hidden="true" />
+          <MobileNavIcon name="More" />
           More
         </Button>
       </nav>
@@ -210,7 +211,7 @@ function NavigationLink({
       onClick={onNavigate}
       to={item.to}
     >
-      <span className="nav-dot" aria-hidden="true" />
+      {compact ? <MobileNavIcon name={item.label} /> : <span className="nav-dot" aria-hidden="true" />}
       {item.label}
     </NavLink>
   );

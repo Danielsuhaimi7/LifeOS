@@ -80,3 +80,30 @@ a:focus-visible {
   }
 }
 
+
+.mobile-nav-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+@media (max-width: 720px), (pointer: coarse) and (max-width: 950px) {
+  .button { min-height: var(--mobile-touch-target); }
+  .button--icon { min-width: var(--mobile-touch-target); }
+  .card--comfortable { padding: var(--mobile-card-padding); }
+  .mobile-nav-link, .mobile-more-button, .local-mobile-nav .mobile-nav-link,
+  .local-mobile-nav .mobile-more-button {
+    min-height: var(--mobile-touch-target);
+    min-width: 0;
+    gap: 3px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+  }
+  .mobile-more-button { display: grid; justify-items: center; align-content: center; }
+  .content { padding-inline: var(--mobile-gutter); }
+  .task-field input, .task-field select, .task-field textarea { font-size: 1rem; }
+}

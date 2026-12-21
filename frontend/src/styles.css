@@ -1359,3 +1359,8 @@ textarea:focus-visible, [tabindex]:focus-visible,
 .home-widget-settings li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--color-border); padding: var(--space-2) 0; }
 .home-widget-settings li:last-child { border-bottom: 0; }
 .home-widget-settings li > div { display: flex; }
+
+@media (max-width: 720px), (pointer: coarse) and (max-width: 950px) {
+  .app-shell .mobile-nav { display: grid; }
+  .app-shell .local-mobile-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
