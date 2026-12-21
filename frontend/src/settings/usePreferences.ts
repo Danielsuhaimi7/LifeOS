@@ -11,7 +11,7 @@ export function usePreferenceTheme() {
     const apply = () => {
       const theme = preferences.theme === "system" ? (media.matches ? "dark" : "light") : preferences.theme;
       document.documentElement.dataset.theme = theme;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#17211c" : "#f7f8f5");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#171d26" : "#f3f7fb");
     };
     apply();
     media.addEventListener("change", apply);

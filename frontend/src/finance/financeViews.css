@@ -16,8 +16,8 @@
 .ledger-legend span { flex: 1; }
 .ledger-totals, .home-finance-month { display: flex; flex-wrap: wrap; gap: 1rem; border-top: 1px solid var(--color-border); padding-top: 1rem; }
 .ledger-totals > div, .home-finance-month > div { display: grid; gap: 0.3rem; flex: 1; }
-.ledger-positive, .finance-transaction-amount.is-income { color: #38735a; }
-.ledger-negative, .finance-transaction-amount.is-expense { color: #a34738; }
+.ledger-positive, .finance-transaction-amount.is-income { color: var(--color-positive); }
+.ledger-negative, .finance-transaction-amount.is-expense { color: var(--color-negative); }
 .ledger-days { display: grid; gap: 1rem; }
 .ledger-day-heading { color: var(--color-text-muted); font-size: 0.8rem; margin: 0 0 0.5rem; }
 .ledger-day-card { display: grid; gap: 0; }
@@ -41,7 +41,7 @@
 .home-account-grid > .card { display: grid; gap: 0.3rem; }
 .home-account-grid span, .home-account-grid small { color: var(--color-text-muted); font-size: 0.8rem; }
 .home-account-grid strong { font-size: 1.15rem; }
-.quick-add-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; border: 0; border-radius: var(--radius-pill); background: var(--color-accent-strong); color: white; min-height: 38px; padding: 0 0.9rem; cursor: pointer; font: inherit; font-weight: 600; }
+.quick-add-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; border: 0; border-radius: var(--radius-pill); background: var(--color-accent-strong); color: var(--color-accent-contrast); min-height: 38px; padding: 0 0.9rem; cursor: pointer; font: inherit; font-weight: 600; }
 .quick-add-trigger > span:first-child { font-size: 1.35rem; line-height: 1; }
 .quick-add-dialog { width: min(640px, calc(100% - 2rem)); max-height: min(85dvh, 850px); overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.25rem; background: var(--color-background); color: var(--color-text); }
 .quick-add-dialog::backdrop { background: rgb(25 35 30 / 40%); }
@@ -76,7 +76,7 @@
 .report-trend { display: grid; grid-template-columns: 80px 1fr 1fr; align-items: center; gap: 0.75rem; }
 .report-bar { height: 8px; border-radius: 8px; background: var(--color-surface-subtle); overflow: hidden; }
 .report-bar i { display: block; height: 100%; border-radius: inherit; }
-.report-bar .income { background: #527b68; }
+.report-bar .income { background: #527fa6; }
 .report-bar .expense { background: #b47b4e; }
 @media (max-width: 720px) {
   .report-columns { grid-template-columns: 1fr; }
@@ -114,7 +114,7 @@
 .ledger-open-chevron { color: var(--color-text-muted); font-size: 1.4rem; }
 .transaction-detail-page { width: min(760px, 100%); margin: 0 auto; padding: var(--space-8) 0; }
 .transaction-delete-section { margin-top: var(--space-5); }
-.button.transaction-delete-button { color: #a23732; }
+.button.transaction-delete-button { color: var(--color-negative); }
 @media (max-width: 520px) {
   .ledger-row-open { grid-template-columns: 32px minmax(0, 1fr) auto 12px; gap: var(--space-2); }
   .ledger-row-open .finance-transaction-amount { overflow-wrap: anywhere; }

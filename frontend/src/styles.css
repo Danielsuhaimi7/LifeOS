@@ -375,16 +375,16 @@ a {
 .transaction-kind-toggle { display: grid; max-width: 300px; grid-template-columns: 1fr 1fr; gap: 3px; border-radius: var(--radius-md); padding: 3px; background: var(--color-surface-subtle); }
 .transaction-kind-toggle button { min-height: 38px; border: 0; border-radius: var(--radius-sm); color: var(--color-text-muted); background: transparent; font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
 .transaction-kind-toggle button.is-selected { color: var(--color-text); background: var(--color-surface); box-shadow: var(--shadow-card); font-weight: 600; }
-.transaction-kind-toggle button.is-selected.is-income { color: #38735a; }
-.transaction-kind-toggle button.is-selected.is-expense { color: #a34738; }
+.transaction-kind-toggle button.is-selected.is-income { color: var(--color-positive); }
+.transaction-kind-toggle button.is-selected.is-expense { color: var(--color-negative); }
 .transaction-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
 .finance-transaction-list { display: grid; gap: var(--space-2); }
 .finance-transaction-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); }
 .finance-transaction-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
-.transaction-delete-confirm { color: #a34738 !important; font-weight: 600; }
+.transaction-delete-confirm { color: var(--color-negative) !important; font-weight: 600; }
 .transaction-kind-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: var(--radius-pill); background: var(--color-surface-subtle); font-size: var(--font-size-sm); }
-.transaction-kind-mark.is-income, .finance-transaction-amount.is-income { color: #38735a; }
-.transaction-kind-mark.is-expense, .finance-transaction-amount.is-expense { color: #a34738; }
+.transaction-kind-mark.is-income, .finance-transaction-amount.is-income { color: var(--color-positive); }
+.transaction-kind-mark.is-expense, .finance-transaction-amount.is-expense { color: var(--color-negative); }
 .finance-transaction-main { display: grid; min-width: 0; gap: 2px; }
 .finance-transaction-main strong { overflow: hidden; font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
 .finance-transaction-main > span, .finance-transaction-main > small { overflow: hidden; color: var(--color-text-subtle); font-size: 0.68rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -495,7 +495,7 @@ a {
 .notes-editor-toolbar > div { display: flex; align-items: center; gap: var(--space-1); }
 .notes-save-state { color: var(--color-text-subtle); font-size: var(--font-size-xs); }
 .notes-save-state.is-saving { color: var(--color-accent-strong); }
-.notes-save-state.is-error { color: #a34738; }
+.notes-save-state.is-error { color: var(--color-negative); }
 .notes-delete-question { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .notes-title-input { display: block; width: 100%; border: 0; outline: 0; margin-bottom: var(--space-4); padding: 0; color: var(--color-text); background: transparent; font: inherit; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 650; letter-spacing: -0.04em; }
 .notes-title-input::placeholder { color: var(--color-text-subtle); }
@@ -1316,7 +1316,7 @@ textarea:focus-visible, [tabindex]:focus-visible,
 .note-icon-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; }
 .button.note-icon-button { width: 40px; height: 40px; min-height: 40px; padding: 9px; }
 .note-icon-button svg { width: 20px; height: 20px; }
-.button.note-delete-icon { color: #a23732; }
+.button.note-delete-icon { color: var(--color-negative); }
 .notes-index-row { display: flex; min-width: 0; align-items: center; gap: 2px; }
 .notes-index-row .notes-index-item { flex: 1; }
 @media (max-width: 520px) {
