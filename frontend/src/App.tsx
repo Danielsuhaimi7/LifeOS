@@ -23,7 +23,6 @@ import { usePreferenceTheme } from "./settings/usePreferences";
 const TasksPage = lazy(() => import("./tasks/TasksPage").then((module) => ({ default: module.TasksPage })));
 const CalendarPage = lazy(() => import("./calendar/CalendarPage").then((module) => ({ default: module.CalendarPage })));
 const NotesPage = lazy(() => import("./notes/NotesPage").then((module) => ({ default: module.NotesPage })));
-const SearchPage = lazy(() => import("./search/SearchPage").then((module) => ({ default: module.SearchPage })));
 const FinancePage = lazy(() => import("./finance/FinancePage").then((module) => ({ default: module.FinancePage })));
 const FinanceReportsPage = lazy(() => import("./finance/FinanceReportsPage").then((module) => ({ default: module.FinanceReportsPage })));
 const SettingsPage = lazy(() => import("./settings/SettingsPage").then((module) => ({ default: module.SettingsPage })));
@@ -121,7 +120,6 @@ function AppLayoutContent() {
           <div className="account-actions">
             <ConnectedQuickAdd />
             <NotificationBell onOpen={() => navigate("/notifications")} />
-            <NavLink aria-label="Search LifeOS" className={({ isActive }) => isActive ? "topbar-search is-active" : "topbar-search"} to="/search"><span aria-hidden="true">⌕</span><span>Search</span></NavLink>
             {user?.displayName && <span className="account-name">{user.displayName}</span>}
             <Button
               aria-label="Sign out"
@@ -141,7 +139,6 @@ function AppLayoutContent() {
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/notes" element={<NotesPage />} />
-            <Route path="/search" element={<SearchPage />} />
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/finance/transactions" element={<FinancePage />} />
             <Route path="/finance/reports" element={<FinanceReportsPage />} />

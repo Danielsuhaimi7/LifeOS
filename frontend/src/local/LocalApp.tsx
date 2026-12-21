@@ -1,3 +1,5 @@
+import { LocalCalendar } from "./LocalCalendar";
+import { isEmptyWorkspace, sampleWorkspace } from "./sampleWorkspace";
 import { formatScheduledTime, getPreferences } from "../settings/preferences";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card } from "../components/ui";
@@ -15,11 +17,11 @@ import { BackupPanel } from "../backup/BackupPanel";
 import { mergeLocalData, validateLocalData } from "../backup/backupModel";
 import { usePreferenceTheme } from "../settings/usePreferences";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
-import { LocalEmpty, LocalHeading, LocalRow, dateLabel, money } from "./LocalControls";
+import { LocalEmpty, LocalHeading, dateLabel } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
 import { localLoadError, rawLocalData, replaceLocalData, useLocalData } from "./localStore";
 
-const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Search", "Notifications", "Settings"] as const;
+const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Notifications", "Settings"] as const;
 type Section = typeof sections[number];
 function route(): Section {
   const name = decodeURIComponent(window.location.hash.slice(1));
@@ -27,7 +29,7 @@ function route(): Section {
 }
 function navigate(section: Section) { window.location.hash = section === "Home" ? "" : section.toLowerCase(); }
 
-function Home({ data, onFinance }: { data: LocalData; onFinance: (target: FinanceDestination | LedgerKind | "transactions") => void }) {
+function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (target: FinanceDestination | LedgerKind | "transactions") => void; onSample: () => void }) {
   const today = billToday();
   const tasks = data.tasks.filter((item) => !item.done && item.dueDate === today);
   const appointments = data.appointments.filter((item) => item.date === today);
@@ -43,6 +45,7 @@ function Home({ data, onFinance }: { data: LocalData; onFinance: (target: Financ
   const day = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   return <div className="dashboard-page">
     <LocalHeading eyebrow={day.toUpperCase()} title="Your day." description="Your day, at a glance." />
+    {isEmptyWorkspace(data) && !localLoadError() && <Card className="sample-prompt"><div><h2>Explore with sample data</h2><p className="text-muted">Add example tasks, appointments, notes and finances to this local workspace.</p></div><Button onClick={onSample} variant="secondary">Load sample data</Button></Card>}
     <section className="dashboard-summary">{[["✓", "Tasks today", tasks.length], ["◷", "Appointments today", appointments.length], ["↗", "Overdue tasks", overdue.length]].map(([icon, label, count]) => <Card className="dashboard-summary-card" key={label}><span className="dashboard-summary-icon">{icon}</span><div><span>{label}</span><strong>{count}</strong><small>Local workspace</small></div></Card>)}</section>
     <FinanceHomePanel available={availableFunds(data.accounts, data.transactions)} income={income} expense={expenses}
       accounts={data.accounts} transactions={data.transactions} onSection={onFinance} onFinance={() => navigate("Finance")} />
@@ -52,28 +55,6 @@ function Home({ data, onFinance }: { data: LocalData; onFinance: (target: Financ
       {data.appointments.length ? <div className="dashboard-appointment-list">{[...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5).map((item) => <Card className="dashboard-appointment" padding="compact" key={item.id}><div className="dashboard-appointment-date"><strong>{item.date.slice(8)}</strong><span>{item.date.slice(5, 7)}</span></div><div><strong>{item.title}</strong><span>{dateLabel(item.date)} · {formatScheduledTime(item.date, item.start)} · {getPreferences().displayTimeZone}</span></div></Card>)}</div> : <LocalEmpty>No appointments yet.</LocalEmpty>}
     </section></div>
     <RecentTransactions entries={ledger} onOpen={() => onFinance("transactions")} />
-  </div>;
-}
-
-function Search({ data }: { data: LocalData }) {
-  const [query, setQuery] = useState("");
-  const entries: { title: string; section: Section; detail: string }[] = [
-    ...data.tasks.map((item) => ({ title: item.title, section: "Tasks" as const, detail: dateLabel(item.dueDate) })),
-    ...data.appointments.map((item) => ({ title: item.title, section: "Calendar" as const, detail: dateLabel(item.date) })),
-    ...data.notes.map((item) => ({ title: item.title, section: "Notes" as const, detail: item.body })),
-    ...data.accounts.map((item) => ({ title: item.name, section: "Finance" as const, detail: item.type })),
-    ...data.bills.map((item) => ({ title: item.name, section: "Finance" as const, detail: dateLabel(item.dueDate) })),
-    ...data.loans.map((item) => ({ title: item.name, section: "Finance" as const, detail: "Loan" })),
-    ...data.goals.map((item) => ({ title: item.name, section: "Finance" as const, detail: "Savings goal" })),
-    ...data.assets.map((item) => ({ title: item.name, section: "Finance" as const, detail: "Asset" })),
-    ...data.transactions.map((item) => ({ title: item.category || item.memo || item.kind, section: "Finance" as const, detail: `${dateLabel(item.date)} · ${money(item.amountSen)}` })),
-  ];
-  const results = query.trim() ? entries.filter((item) => `${item.title} ${item.detail}`.toLowerCase().includes(query.trim().toLowerCase())) : [];
-  return <div><LocalHeading eyebrow="FIND YOUR RECORDS" title="Search" description="Search this local workspace." />
-    <label className="task-field"><span>Search</span><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search tasks, notes and finance" /></label>
-    <div className="preview-cards">{results.map((item, index) => <LocalRow key={index} title={item.title} detail={`${item.section} · ${item.detail.slice(0, 100)}`}><Button onClick={() => navigate(item.section)} variant="ghost">Open section</Button></LocalRow>)}
-      {query.trim() && !results.length && <LocalEmpty>No matching records.</LocalEmpty>}
-    </div>
   </div>;
 }
 
@@ -142,10 +123,10 @@ function LocalAppContent({ data }: { data: LocalData }) {
     <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><div className="account-actions"><span className="local-indicator">Local workspace</span><NotificationBell onOpen={() => navigate("Notifications")} /><LocalQuickAdd data={data} /></div></header>{nav(true)}
       <div className="page-content" id="main-content" tabIndex={-1}>
         {(error || localLoadError()) && <p className="tasks-error" role="alert">{error || localLoadError()}</p>}
-        {section === "Home" && <Home data={data} onFinance={openFinance} />}
-        {(["Tasks", "Calendar", "Notes"] as string[]).includes(section) && <LocalProductivity key={section} section={section as ProductivitySection} data={data} act={act} />}
+        {section === "Home" && <Home data={data} onFinance={openFinance} onSample={() => act(() => { if (localLoadError() || !isEmptyWorkspace(data)) throw new Error("Sample data can only be loaded into an empty workspace."); replaceLocalData(sampleWorkspace(billToday())); })} />}
+        {(["Tasks", "Notes"] as string[]).includes(section) && <LocalProductivity key={section} section={section as ProductivitySection} data={data} act={act} />}
+        {section === "Calendar" && <LocalCalendar data={data} act={act} />}
         {section === "Finance" && <LocalFinance key={financeTarget ?? "overview"} data={data} act={act} initialTarget={financeTarget} />}
-        {section === "Search" && <Search data={data} />}
         {section === "Notifications" && <NotificationCentre onOpen={(target) => navigate(target === "tasks" ? "Tasks" : target === "calendar" ? "Calendar" : "Finance")} />}
         {section === "Settings" && <Settings act={act} data={data} />}
       </div><footer className="app-footer">LifeOS · Local test workspace</footer>
