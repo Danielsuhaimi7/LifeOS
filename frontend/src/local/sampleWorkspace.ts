@@ -25,3 +25,24 @@ export function sampleWorkspace(today: string): LocalData {
   ];
   return data;
 }
+
+export function addSampleWorkspace(data: LocalData, today: string) {
+  const sample = sampleWorkspace(today);
+  let added = 0;
+  function append<T extends { id: string }>(existing: T[], examples: T[]) {
+    const ids = new Set(existing.map((item) => item.id));
+    for (const item of examples) {
+      if (!ids.has(item.id)) {
+        existing.push(item);
+        ids.add(item.id);
+        added++;
+      }
+    }
+  }
+  append(data.tasks, sample.tasks);
+  append(data.appointments, sample.appointments);
+  append(data.notes, sample.notes);
+  append(data.accounts, sample.accounts);
+  append(data.transactions, sample.transactions);
+  return added;
+}

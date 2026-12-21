@@ -1,5 +1,5 @@
 import { LocalCalendar } from "./LocalCalendar";
-import { isEmptyWorkspace, sampleWorkspace } from "./sampleWorkspace";
+import { addSampleWorkspace } from "./sampleWorkspace";
 import { formatScheduledTime, getPreferences } from "../settings/preferences";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card } from "../components/ui";
@@ -19,7 +19,7 @@ import { usePreferenceTheme } from "../settings/usePreferences";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
 import { LocalEmpty, LocalHeading, dateLabel } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
-import { localLoadError, rawLocalData, replaceLocalData, useLocalData } from "./localStore";
+import { localLoadError, rawLocalData, replaceLocalData, updateLocalData, useLocalData } from "./localStore";
 
 const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Notifications", "Settings"] as const;
 type Section = typeof sections[number];
@@ -29,7 +29,8 @@ function route(): Section {
 }
 function navigate(section: Section) { window.location.hash = section === "Home" ? "" : section.toLowerCase(); }
 
-function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (target: FinanceDestination | LedgerKind | "transactions") => void; onSample: () => void }) {
+function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (target: FinanceDestination | LedgerKind | "transactions") => void; onSample: () => boolean }) {
+  const [sampleMessage, setSampleMessage] = useState("");
   const today = billToday();
   const tasks = data.tasks.filter((item) => !item.done && item.dueDate === today);
   const appointments = data.appointments.filter((item) => item.date === today);
@@ -45,7 +46,7 @@ function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (targ
   const day = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   return <div className="dashboard-page">
     <LocalHeading eyebrow={day.toUpperCase()} title="Your day." description="Your day, at a glance." />
-    {isEmptyWorkspace(data) && !localLoadError() && <Card className="sample-prompt"><div><h2>Explore with sample data</h2><p className="text-muted">Add example tasks, appointments, notes and finances to this local workspace.</p></div><Button onClick={onSample} variant="secondary">Load sample data</Button></Card>}
+    <Card className="sample-prompt"><div><h2>Explore with sample data</h2><p className="text-muted">Add example tasks, appointments, notes and finances without replacing your records.</p>{sampleMessage && <p role="status">{sampleMessage}</p>}</div><Button disabled={Boolean(localLoadError())} onClick={() => { if (onSample()) setSampleMessage("Sample records added or already present. Existing records were kept."); }} variant="secondary">Load sample data</Button></Card>
     <section className="dashboard-summary">{[["✓", "Tasks today", tasks.length], ["◷", "Appointments today", appointments.length], ["↗", "Overdue tasks", overdue.length]].map(([icon, label, count]) => <Card className="dashboard-summary-card" key={label}><span className="dashboard-summary-icon">{icon}</span><div><span>{label}</span><strong>{count}</strong><small>Local workspace</small></div></Card>)}</section>
     <FinanceHomePanel available={availableFunds(data.accounts, data.transactions)} income={income} expense={expenses}
       accounts={data.accounts} transactions={data.transactions} onSection={onFinance} onFinance={() => navigate("Finance")} />
@@ -97,6 +98,7 @@ function LocalAppContent({ data }: { data: LocalData }) {
   const [section, setSection] = useState<Section>(route);
   const previousSection = useRef(section);
   const [error, setError] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
     if (previousSection.current !== section) {
       document.getElementById("main-content")?.focus();
@@ -106,16 +108,28 @@ function LocalAppContent({ data }: { data: LocalData }) {
   const [financeTarget, setFinanceTarget] = useState<FinanceDestination | LedgerKind | "transactions" | undefined>();
   function openFinance(target: FinanceDestination | LedgerKind | "transactions") { setFinanceTarget(target); navigate("Finance"); }
   useEffect(() => {
-    const change = () => { setSection(route()); setError(""); };
+    const change = () => { setSection(route()); setError(""); setMoreOpen(false); };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
   function act(operation: () => void) {
-    try { operation(); setError(""); }
-    catch (value) { setError(value instanceof Error ? value.message : "The local operation could not be completed."); }
+    try { operation(); setError(""); return true; }
+    catch (value) { setError(value instanceof Error ? value.message : "The local operation could not be completed."); return false; }
   }
-  const nav = (mobile = false) => <nav className={mobile ? "local-mobile-nav" : "sidebar-nav"} aria-label="LifeOS sections">
-    {sections.map((item) => <button key={item} type="button" className={`nav-link${section === item ? " active" : ""}`} aria-current={section === item ? "page" : undefined} onClick={() => { setFinanceTarget(undefined); navigate(item); }}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
+  function selectSection(item: Section) {
+    setFinanceTarget(undefined); setMoreOpen(false); navigate(item);
+  }
+  const primarySections: Section[] = ["Home", "Tasks", "Calendar", "Finance"];
+  const nav = (mobile = false) => mobile ? <>
+    <nav className="local-mobile-nav" aria-label="Mobile sections">
+      {primarySections.map((item) => <button key={item} type="button" className={"mobile-nav-link" + (section === item ? " active" : "")} aria-current={section === item ? "page" : undefined} onClick={() => selectSection(item)}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
+      <button type="button" className="mobile-more-button" aria-expanded={moreOpen} aria-controls="local-more-menu" onClick={() => setMoreOpen(!moreOpen)}><span className="nav-dot" aria-hidden="true" />More</button>
+    </nav>
+    {moreOpen && <nav id="local-more-menu" className="local-more-menu" aria-label="More sections">
+      {sections.filter((item) => !primarySections.includes(item)).map((item) => <button key={item} type="button" className="nav-link" onClick={() => selectSection(item)}>{item}</button>)}
+    </nav>}
+  </> : <nav className="sidebar-nav" aria-label="LifeOS sections">
+    {sections.map((item) => <button key={item} type="button" className={"nav-link" + (section === item ? " active" : "")} aria-current={section === item ? "page" : undefined} onClick={() => selectSection(item)}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
   </nav>;
   return <main className="app-shell">
     <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); document.getElementById("main-content")?.focus(); }}>Skip to content</a>
@@ -123,7 +137,7 @@ function LocalAppContent({ data }: { data: LocalData }) {
     <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><div className="account-actions"><span className="local-indicator">Local workspace</span><NotificationBell onOpen={() => navigate("Notifications")} /><LocalQuickAdd data={data} /></div></header>{nav(true)}
       <div className="page-content" id="main-content" tabIndex={-1}>
         {(error || localLoadError()) && <p className="tasks-error" role="alert">{error || localLoadError()}</p>}
-        {section === "Home" && <Home data={data} onFinance={openFinance} onSample={() => act(() => { if (localLoadError() || !isEmptyWorkspace(data)) throw new Error("Sample data can only be loaded into an empty workspace."); replaceLocalData(sampleWorkspace(billToday())); })} />}
+        {section === "Home" && <Home data={data} onFinance={openFinance} onSample={() => act(() => updateLocalData((draft) => { addSampleWorkspace(draft, billToday()); }))} />}
         {(["Tasks", "Notes"] as string[]).includes(section) && <LocalProductivity key={section} section={section as ProductivitySection} data={data} act={act} />}
         {section === "Calendar" && <LocalCalendar data={data} act={act} />}
         {section === "Finance" && <LocalFinance key={financeTarget ?? "overview"} data={data} act={act} initialTarget={financeTarget} />}

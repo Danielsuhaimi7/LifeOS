@@ -41,8 +41,8 @@ export function LocalHeading({ eyebrow, title, description, action }: { eyebrow:
   return <header className="dashboard-heading"><div><p className="text-eyebrow">{eyebrow}</p><h1 className="heading-display">{title}</h1><p className="text-body">{description}</p></div>{action}</header>;
 }
 
-export function LocalRow({ title, detail, children }: { title: string; detail?: string; children?: ReactNode }) {
-  return <Card className="finance-budget-row"><div className="finance-budget-row-heading"><div><strong>{title}</strong>{detail && <span>{detail}</span>}</div><div className="finance-category-actions">{children}</div></div></Card>;
+export function LocalRow({ title, detail, children, className = "" }: { title: string; detail?: string; children?: ReactNode; className?: string }) {
+  return <Card className={"finance-budget-row " + className}><div className="finance-budget-row-heading"><div><strong>{title}</strong>{detail && <span>{detail}</span>}</div><div className="finance-category-actions">{children}</div></div></Card>;
 }
 
 export function LocalEmpty({ children }: { children: ReactNode }) {

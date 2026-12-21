@@ -1228,3 +1228,87 @@ textarea:focus-visible, [tabindex]:focus-visible,
 .calendar-date.is-today > span { font-weight: 800; text-decoration: underline; }
 .sample-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
 .sample-prompt h2 { margin: 0; font-size: var(--font-size-lg); }
+/* Task completion and calendar indicators */
+.button.task-action-complete {
+  color: #17533b;
+  background: #d9f2e4;
+  border-color: #9bcdb0;
+}
+.button.task-action-reopen {
+  color: #704817;
+  background: #fff0d4;
+  border-color: #e4c18b;
+}
+.task-row.is-complete, .local-task-complete {
+  background: var(--color-surface-subtle);
+}
+.local-task-complete .finance-budget-row-heading strong {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+.calendar-event-dots {
+  display: flex;
+  min-height: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.calendar-event-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #218458;
+}
+.calendar-event-dot--1 { background: #397cd0; }
+.calendar-event-dot--2 { background: #c57a21; }
+
+.app-shell, .content, .page-content, .card { min-width: 0; }
+.card, .finance-page, .calendar-page, .tasks-page, .notes-page {
+  overflow-wrap: anywhere;
+}
+.finance-overview-strip > .card > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.local-more-menu { display: none; }
+
+@media (max-width: 720px), (pointer: coarse) and (max-width: 950px) {
+  .finance-overview-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .finance-overview-strip > .card {
+    padding: var(--space-3);
+  }
+  .finance-overview-strip > .card > strong {
+    font-size: clamp(1rem, 4.5vw, 1.5rem);
+    line-height: 1.25;
+  }
+  .finance-overview-strip > .card:nth-child(3) { grid-column: 1 / -1; }
+  .finance-heading, .dashboard-heading, .calendar-heading, .tasks-page-heading,
+  .calendar-toolbar, .calendar-agenda-heading, .finance-header-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .finance-heading > div, .dashboard-heading > div, .calendar-heading > div,
+  .tasks-page-heading > div { min-width: 0; max-width: 100%; }
+  .finance-category-actions { justify-content: flex-start; }
+  .task-row { flex-wrap: wrap; }
+  .task-row-main { flex: 1 1 100%; }
+  .task-row-actions {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+  }
+  .task-row-actions .button { min-height: 40px; }
+  .dashboard-finance-metrics > .card > strong {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .finance-budget-row-heading, .account-card, .finance-transaction-row {
+    min-width: 0;
+  }
+  .finance-budget-row-heading strong { overflow: visible; }
+}

@@ -31,7 +31,7 @@ export function CalendarBrowser({ selected, today, monday, onSelect, eventsForDa
         return <button key={day} type="button" className={`calendar-date${day === selected ? " is-selected" : ""}${day === today ? " is-today" : ""}`}
           aria-pressed={day === selected} aria-label={calendarLabel(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + (events.length ? `, ${events.length} appointments` : "")}
           onClick={() => onSelect(day)}>
-          <span>{Number(day.slice(8))}</span>{events.length > 0 && <small aria-hidden="true">{events.length} event{events.length === 1 ? "" : "s"}</small>}
+          <span>{Number(day.slice(8))}</span>{events.length > 0 && <span className="calendar-event-dots" aria-hidden="true">{events.slice(0, 3).map((_, index) => <i key={index} className={`calendar-event-dot calendar-event-dot--${index}`} />)}</span>}
         </button>;
       })}
     </div>

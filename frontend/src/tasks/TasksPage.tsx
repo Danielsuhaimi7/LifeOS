@@ -1,3 +1,4 @@
+import { compareCompletion } from "./taskOrdering";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { FirebaseError } from "firebase/app";
 import { Button, Card } from "../components/ui";
@@ -379,7 +380,7 @@ export function TasksPage() {
       .sort((left, right) => {
         const leftDue = left.dueAt?.toMillis() ?? Number.MAX_SAFE_INTEGER;
         const rightDue = right.dueAt?.toMillis() ?? Number.MAX_SAFE_INTEGER;
-        return leftDue - rightDue || left.title.localeCompare(right.title);
+        return compareCompletion(left.status === "done" || left.status === "cancelled", right.status === "done" || right.status === "cancelled") || leftDue - rightDue || left.title.localeCompare(right.title);
       });
   }, [filter, search, tasks, today]);
 
@@ -515,15 +516,6 @@ export function TasksPage() {
               const overdue = !closed && task.dueAt && dateInputValue(task.dueAt) < today;
               return (
                 <Card className={closed ? "task-row is-complete" : "task-row"} key={task.id} padding="compact">
-                  <button
-                    aria-label={closed ? "Reopen " + task.title : "Complete " + task.title}
-                    aria-pressed={closed}
-                    className="task-complete-toggle"
-                    onClick={() => void completeTask(task, !closed)}
-                    type="button"
-                  >
-                    {closed ? "✓" : ""}
-                  </button>
                   <div className="task-row-main">
                     <div className="task-title-line">
                       <h3>{task.title}</h3>
@@ -543,6 +535,7 @@ export function TasksPage() {
                     </div>
                   </div>
                   <div className="task-row-actions">
+                    <Button className={closed ? "task-action-reopen" : "task-action-complete"} aria-label={(closed ? "Reopen " : "Complete ") + task.title} onClick={() => void completeTask(task, !closed)} variant="secondary">{closed ? "Reopen" : "Complete"}</Button>
                     {pendingDelete === task.id ? (
                       <>
                         <span className="task-delete-prompt">Delete?</span>

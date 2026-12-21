@@ -17,4 +17,4 @@ Home is the LOS-010/LOS-016 dashboard with today's tasks, overdue counts, upcomi
 Unauthenticated visitors see the Google sign-in screen. App routes render only after Firebase confirms a signed-in user. See docs/FIREBASE_SETUP.md to configure the local Firebase web app.
 
 
-The Search page is currently removed from navigation and routing. Local Home offers sample data only when the workspace is empty.
+The Search page is currently removed from navigation and routing. Local Home can add sample records without replacing existing records.

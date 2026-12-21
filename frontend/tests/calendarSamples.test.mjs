@@ -25,3 +25,14 @@ test("sample workspace is populated and references its own account", () => {
   assert.ok(data.transactions.every((item) => data.accounts.some((account) => account.id === item.accountId)));
   assert.ok(data.tasks.length && data.notes.length);
 });
+
+test("adding samples preserves existing records and does not duplicate examples", async () => {
+  const { addSampleWorkspace } = await import("../src/local/sampleWorkspace.ts");
+  const data = emptyLocalData();
+  data.notes.push({ id: "personal-note", title: "Mine", body: "Keep", kind: "plain", folder: "" });
+  assert.ok(addSampleWorkspace(data, "2027-01-01") > 0);
+  assert.equal(data.notes[0].title, "Mine");
+  data.tasks[0].title = "Edited example";
+  assert.equal(addSampleWorkspace(data, "2027-01-02"), 0);
+  assert.equal(data.tasks[0].title, "Edited example");
+});

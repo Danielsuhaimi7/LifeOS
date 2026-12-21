@@ -25,7 +25,7 @@ Run `npm run dev:local` from the repository root and open
 This separate workspace uses LifeOS components and finance calculations with
 locally stored test records. It includes tasks, appointments, notes, finance,
 settings. It starts empty and does not sync with Firebase. On Home, choose
-Load sample data to explore example records in an empty workspace.
+Load sample data to add example records while keeping existing records.
 Records belong to the browser profile and origin used to open the workspace.
 Use Settings to export or import a JSON copy before clearing browser data.
 
