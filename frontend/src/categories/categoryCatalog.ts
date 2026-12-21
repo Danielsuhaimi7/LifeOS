@@ -23,7 +23,7 @@ export function validateCategory(name: string, kind: CatalogKind, entries: Catal
   return "";
 }
 const storageKey = (scope: string) => `lifeos-category-catalog-v1:${scope}`;
-function read(scope: string): CatalogEntry[] {
+export function readCatalog(scope: string): CatalogEntry[] {
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(storageKey(scope)) ?? "[]");
     return Array.isArray(value) ? value.filter((item): item is CatalogEntry => !!item &&
@@ -35,9 +35,9 @@ export function writeCatalog(scope: string, entries: CatalogEntry[]) {
   window.dispatchEvent(new CustomEvent("lifeos-catalog-change", { detail: scope }));
 }
 export function useCatalog(scope: string) {
-  const [entries, setEntries] = useState(() => read(scope));
+  const [entries, setEntries] = useState(() => readCatalog(scope));
   useEffect(() => {
-    const refresh = () => setEntries(read(scope));
+    const refresh = () => setEntries(readCatalog(scope));
     refresh();
     window.addEventListener("storage", refresh);
     window.addEventListener("lifeos-catalog-change", refresh);

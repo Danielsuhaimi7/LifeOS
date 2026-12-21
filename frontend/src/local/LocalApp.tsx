@@ -11,11 +11,13 @@ import { NotificationBell, NotificationCentre } from "../notifications/Notificat
 import type { NotificationSources } from "../notifications/notificationModel";
 import { PreferencesEditor } from "../settings/PreferencesEditor";
 import { LocalCategorySettings } from "../categories/LocalCategorySettings";
+import { BackupPanel } from "../backup/BackupPanel";
+import { mergeLocalData, validateLocalData } from "../backup/backupModel";
 import { usePreferenceTheme } from "../settings/usePreferences";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
 import { LocalEmpty, LocalHeading, LocalRow, dateLabel, money } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
-import { isLocalData, localLoadError, migrateLocalData, rawLocalData, replaceLocalData, useLocalData } from "./localStore";
+import { localLoadError, rawLocalData, replaceLocalData, useLocalData } from "./localStore";
 
 const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Search", "Notifications", "Settings"] as const;
 type Section = typeof sections[number];
@@ -77,26 +79,22 @@ function Search({ data }: { data: LocalData }) {
 
 function Settings({ act, data }: { act: (operation: () => void) => void; data: LocalData }) {
   const { clearHistory } = useNotifications();
-  function exportData() {
-    act(() => {
-      const url = URL.createObjectURL(new Blob([rawLocalData()], { type: "application/json" }));
-      const link = document.createElement("a"); link.href = url; link.download = "lifeos-local-workspace.json"; link.click(); URL.revokeObjectURL(url);
-    });
-  }
-  async function importData(file?: File) {
-    if (!file) return;
-    try {
-      const parsed = migrateLocalData(JSON.parse(await file.text()));
-      if (!isLocalData(parsed)) throw new Error("This is not a recognized LifeOS workspace file.");
-      if (window.confirm("Replace all local workspace records with this file?")) replaceLocalData(parsed);
-    } catch (error) { window.alert(error instanceof Error ? error.message : "Could not import the file."); }
-  }
   return <div><LocalHeading eyebrow="WORKSPACE SETTINGS" title="Settings" description="Manage your local test workspace." />
-    <Card className="finance-bill-editor"><h2>Local data</h2><p className="text-body">Records are stored in this browser on this PC. Export a copy before clearing browser data.</p>
-      <div className="finance-category-actions"><Button onClick={exportData} variant="secondary">Export JSON</Button>
-        <label className="local-file-button button button--secondary">Import JSON<input type="file" accept=".json,application/json" onChange={(event) => { void importData(event.target.files?.[0]); event.target.value = ""; }} /></label>
-        <Button onClick={() => { if (window.confirm("Delete all local LifeOS test records?")) act(() => { replaceLocalData(emptyLocalData()); clearHistory(); }); }} variant="ghost">Reset local workspace</Button>
-      </div>
+    <BackupPanel workspace="local" scope="local" getData={() => {
+      if (localLoadError()) throw new Error("Local data could not be loaded. Download the stored copy below.");
+      return data;
+    }} restore={(backup, replace) => {
+      if (!validateLocalData(backup.data)) throw new Error("Invalid local records.");
+      if (localLoadError() && !replace) throw new Error("The stored workspace could not be loaded. Download the stored copy and choose replacement to restore.");
+      replaceLocalData(replace ? backup.data : mergeLocalData(data, backup.data));
+      if (replace) clearHistory();
+    }} />
+    <Card className="finance-bill-editor"><h2>Local workspace</h2>
+      {localLoadError() && <Button variant="secondary" onClick={() => act(() => {
+        const url = URL.createObjectURL(new Blob([rawLocalData()], { type: "application/json" }));
+        const link = document.createElement("a"); link.href = url; link.download = "lifeos-local-recovery.json"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      })}>Download stored copy</Button>}
+      <Button onClick={() => { if (window.confirm("Delete all local LifeOS test records?")) act(() => { replaceLocalData(emptyLocalData()); clearHistory(); }); }} variant="ghost">Reset local workspace</Button>
     </Card>
     <PreferencesEditor />
     <LocalCategorySettings data={data} />

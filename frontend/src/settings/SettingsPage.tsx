@@ -2,6 +2,9 @@ import { Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { PreferencesEditor } from "./PreferencesEditor";
 import { ConnectedCategorySettings } from "../categories/ConnectedCategorySettings";
+import { BackupPanel } from "../backup/BackupPanel";
+import { exportConnected, mergeConnected } from "../backup/connectedBackup";
+import { validateConnectedData } from "../backup/backupModel";
 
 function providerLabel(providerId: string) {
   if (providerId === "google.com") return "Google";
@@ -35,5 +38,10 @@ export function SettingsPage() {
 
     <PreferencesEditor />
     {user && <ConnectedCategorySettings key={user.uid} userId={user.uid} />}
+    {user && <BackupPanel key={user.uid} workspace="connected" scope={`connected:${user.uid}`}
+      getData={() => exportConnected(user.uid)} restore={async (backup) => {
+        if (!validateConnectedData(backup.data)) throw new Error("Invalid connected records.");
+        await mergeConnected(user.uid, backup.data);
+      }} />}
   </div>;
 }

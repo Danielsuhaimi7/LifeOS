@@ -65,3 +65,19 @@ Task category lists and local category choices are stored in the current
 browser. Connected finance categories remain managed in Finance and retain
 their existing shared data and budget references.
 
+## Backup and restore
+
+LOS-034 exports versioned JSON backups from Settings. Local backups contain
+workspace records and support validated merge or confirmed replacement.
+Earlier local JSON exports can also be imported. Merge keeps identical records
+and stops on conflicting IDs or incomplete links.
+
+Connected backups read the signed-in workspace from Firebase. Restore adds
+missing records in one transaction, with a limit of 400 additions. Existing
+records with conflicting contents stop the restore. Connected creation and
+update timestamps are set to the restore time. Live connected restore still
+needs verification against the configured Firebase project.
+
+Browser preferences and category lists can be restored optionally. Notification
+history is excluded. Backups contain personal data and should be kept privately.
+
