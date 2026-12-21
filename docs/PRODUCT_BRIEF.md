@@ -55,3 +55,13 @@ light appearance, DD/MM/YYYY, RM, Kuala Lumpur and Sunday. Financial values
 remain in sen and schedules use Kuala Lumpur dates and times. Clock labels
 can show another time zone. Preferences can be restored to defaults in Settings.
 
+## Category customization
+
+LOS-033 adds task category management in Settings and local income and expense
+category management in the test workspace. Categories can be added, renamed,
+archived and restored. Renaming updates matching records, and archiving keeps
+historical labels. The task category Expiry retains its reminder behaviour.
+Task category lists and local category choices are stored in the current
+browser. Connected finance categories remain managed in Finance and retain
+their existing shared data and budget references.
+

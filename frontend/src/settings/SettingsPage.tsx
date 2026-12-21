@@ -1,6 +1,7 @@
 import { Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { PreferencesEditor } from "./PreferencesEditor";
+import { ConnectedCategorySettings } from "../categories/ConnectedCategorySettings";
 
 function providerLabel(providerId: string) {
   if (providerId === "google.com") return "Google";
@@ -33,5 +34,6 @@ export function SettingsPage() {
     </section>
 
     <PreferencesEditor />
+    {user && <ConnectedCategorySettings key={user.uid} userId={user.uid} />}
   </div>;
 }

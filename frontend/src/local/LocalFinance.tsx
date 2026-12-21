@@ -14,6 +14,7 @@ import { FinancialReport } from "../finance/FinancialReport";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, amount, dateLabel, money, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
 import { localId, recordLocalBillPayment, recordLocalRepayment, reverseLocalRepayment, type LocalAccount, type LocalData, type LocalLoan } from "./localModel.ts";
 import { updateLocalData } from "./localStore";
+import { archivedCategory, categorySuggestions, useCatalog } from "../categories/categoryCatalog";
 
 type Tab = "Accounts" | "Transactions" | "Bills" | "Loans" | "Savings" | "Assets" | "Reports";
 type EditorKind = "account" | "transaction" | "bill" | "billPayment" | "loan" | "repayment" | "goal" | "contribution" | "asset";
@@ -27,6 +28,7 @@ function required(value: string) { if (!value.trim()) throw new Error("Enter a n
 function date(value: string) { if (!validBillDate(value)) throw new Error("Choose a valid date."); return value; }
 
 export function LocalFinance({ data, act, initialTarget }: { data: LocalData; act: Action; initialTarget?: FinanceDestination | LedgerKind | "transactions" }) {
+  const catalog = useCatalog("local");
   const quickKind = initialTarget === "income" || initialTarget === "expense" || initialTarget === "transfer" ? initialTarget : undefined;
   const [tab, setTab] = useState<Tab>(quickKind || initialTarget === "transactions" ? "Transactions" : initialTarget === "bills" ? "Bills" : initialTarget === "savings" ? "Savings" : "Accounts");
   const [newKind, setNewKind] = useState<LedgerKind>(quickKind ?? "expense");
@@ -50,8 +52,8 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
   function editorFields(): Field[] {
     switch (editor?.kind) {
       case "account": return [nameField, { name: "type", label: "Account type", type: "select", options: options(["cash", "bank", "investment", "creditCard", "other"]) }, { name: "opening", label: "Opening balance (MYR)", type: "number", required: true }];
-      case "transaction": return [{ name: "kind", label: "Type", type: "select", options: options(["expense", "income", "transfer"]) }, amountField, accountField, { name: "toAccountId", label: "Destination for transfers", type: "select", options: [{ value: "", label: "None" }, ...accountOptions] }, dateField, { name: "category", label: "Category" }, { name: "memo", label: "Note", maxLength: 1000 }];
-      case "bill": return [nameField, amountField, { name: "dueDate", label: "First due date", type: "date", required: true }, frequencyField, { name: "category", label: "Expense category" }];
+      case "transaction": return [{ name: "kind", label: "Type", type: "select", options: options(["expense", "income", "transfer"]) }, amountField, accountField, { name: "toAccountId", label: "Destination for transfers", type: "select", options: [{ value: "", label: "None" }, ...accountOptions] }, dateField, { name: "category", label: "Category", maxLength: 60, suggestions: [...categorySuggestions(catalog, "expense"), ...categorySuggestions(catalog, "income")] }, { name: "memo", label: "Note", maxLength: 1000 }];
+      case "bill": return [nameField, amountField, { name: "dueDate", label: "First due date", type: "date", required: true }, frequencyField, { name: "category", label: "Expense category", maxLength: 60, suggestions: categorySuggestions(catalog, "expense") }];
       case "billPayment": return [amountField, accountField, dateField];
       case "loan": return [nameField, { name: "lender", label: "Lender" }, { name: "original", label: "Original principal (MYR)", type: "number", required: true }, { name: "outstanding", label: "Outstanding principal (MYR)", type: "number", required: true }, { name: "installment", label: "Installment (MYR)", type: "number", required: true }, { ...frequencyField, options: options(["weekly", "monthly", "yearly"]) }, { name: "nextDueDate", label: "Next due date", type: "date", required: true }, { name: "paymentAccountId", label: "Default payment account", type: "select", options: [{ value: "", label: "None" }, ...accountOptions] }];
       case "repayment": return [amountField, { name: "principal", label: "Principal portion (MYR)", type: "number", required: true }, accountField, dateField];
@@ -75,6 +77,13 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
   function save(values: Values) {
     if (!editor) return;
     const { kind, id } = editor;
+    if (kind === "transaction" && (values.kind === "income" || values.kind === "expense") &&
+      archivedCategory(catalog, values.kind, values.category ?? "") &&
+      !(transaction?.kind === values.kind && transaction.category.trim().toLocaleLowerCase() === (values.category ?? "").trim().toLocaleLowerCase()))
+      throw new Error("Restore this category in Settings before assigning it.");
+    if (kind === "bill" && archivedCategory(catalog, "expense", values.category ?? "") &&
+      bill?.category.trim().toLocaleLowerCase() !== (values.category ?? "").trim().toLocaleLowerCase())
+      throw new Error("Restore this category in Settings before assigning it.");
     updateLocalData((draft) => {
       const recordId = id === "new" ? localId() : id;
       switch (kind) {

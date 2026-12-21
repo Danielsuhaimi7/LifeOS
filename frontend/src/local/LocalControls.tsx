@@ -1,11 +1,11 @@
 import { formatDateKey, formatMoney } from "../settings/preferences";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Card } from "../components/ui";
 import { parseSavingsAmount } from "../finance/savingsModel";
 
 export type Field = {
   name: string; label: string; type?: "text" | "date" | "time" | "number" | "textarea" | "select";
-  required?: boolean; options?: { value: string; label: string }[]; maxLength?: number; placeholder?: string;
+  required?: boolean; options?: { value: string; label: string }[]; maxLength?: number; placeholder?: string; suggestions?: string[];
 };
 export type Values = Record<string, string>;
 export type Action = (operation: () => void) => void;
@@ -14,6 +14,7 @@ export function LocalEditor({ title, fields, initial = {}, onSave, onCancel }: {
   title: string; fields: Field[]; initial?: Values; onSave: (values: Values) => void; onCancel: () => void;
 }) {
   const [error, setError] = useState("");
+  const id = useId();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values: Values = {};
@@ -27,7 +28,8 @@ export function LocalEditor({ title, fields, initial = {}, onSave, onCancel }: {
       {fields.map((field) => <label className="task-field" key={field.name}><span>{field.label}</span>
         {field.type === "select" ? <select name={field.name} required={field.required} defaultValue={initial[field.name] ?? field.options?.[0]?.value ?? ""}>{field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
           : field.type === "textarea" ? <textarea name={field.name} required={field.required} maxLength={field.maxLength} defaultValue={initial[field.name] ?? ""} rows={4} />
-          : <input name={field.name} type={field.type ?? "text"} required={field.required} maxLength={field.maxLength} placeholder={field.placeholder} defaultValue={initial[field.name] ?? ""} step={field.type === "number" ? "0.01" : undefined} />}
+          : <><input name={field.name} type={field.type ?? "text"} required={field.required} maxLength={field.maxLength} placeholder={field.placeholder} defaultValue={initial[field.name] ?? ""} list={field.suggestions ? id + field.name : undefined} step={field.type === "number" ? "0.01" : undefined} />
+            {field.suggestions && <datalist id={id + field.name}>{field.suggestions.map((name) => <option key={name} value={name} />)}</datalist>}</>}
       </label>)}
       {error && <p className="task-form-error" role="alert">{error}</p>}
       <div className="finance-category-actions"><Button type="submit" variant="primary">Save</Button><Button onClick={onCancel} variant="ghost">Cancel</Button></div>

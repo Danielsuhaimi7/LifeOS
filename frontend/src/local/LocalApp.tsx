@@ -10,6 +10,7 @@ import { NotificationProvider, useNotifications } from "../notifications/Notific
 import { NotificationBell, NotificationCentre } from "../notifications/NotificationCentre";
 import type { NotificationSources } from "../notifications/notificationModel";
 import { PreferencesEditor } from "../settings/PreferencesEditor";
+import { LocalCategorySettings } from "../categories/LocalCategorySettings";
 import { usePreferenceTheme } from "../settings/usePreferences";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
 import { LocalEmpty, LocalHeading, LocalRow, dateLabel, money } from "./LocalControls";
@@ -74,7 +75,7 @@ function Search({ data }: { data: LocalData }) {
   </div>;
 }
 
-function Settings({ act }: { act: (operation: () => void) => void }) {
+function Settings({ act, data }: { act: (operation: () => void) => void; data: LocalData }) {
   const { clearHistory } = useNotifications();
   function exportData() {
     act(() => {
@@ -98,6 +99,7 @@ function Settings({ act }: { act: (operation: () => void) => void }) {
       </div>
     </Card>
     <PreferencesEditor />
+    <LocalCategorySettings data={data} />
   </div>;
 }
 
@@ -139,7 +141,7 @@ function LocalAppContent({ data }: { data: LocalData }) {
         {section === "Finance" && <LocalFinance key={financeTarget ?? "overview"} data={data} act={act} initialTarget={financeTarget} />}
         {section === "Search" && <Search data={data} />}
         {section === "Notifications" && <NotificationCentre onOpen={(target) => navigate(target === "tasks" ? "Tasks" : target === "calendar" ? "Calendar" : "Finance")} />}
-        {section === "Settings" && <Settings act={act} />}
+        {section === "Settings" && <Settings act={act} data={data} />}
       </div><footer className="app-footer">LifeOS · Local test workspace</footer>
     </section>
   </main>;
