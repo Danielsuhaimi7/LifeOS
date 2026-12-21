@@ -3,6 +3,7 @@ import { HomeWidgetLayout } from "../dashboard/HomeWidgetLayout";
 import { HomePayments } from "../dashboard/HomePayments";
 import { upcomingHomePayments } from "../dashboard/homePaymentModel";
 import { HomeWidgetSettings } from "../settings/HomeWidgetSettings";
+import { SettingsJump } from "../settings/SettingsJump";
 import { LocalCalendar } from "./LocalCalendar";
 import { addSampleWorkspace } from "./sampleWorkspace";
 import { formatScheduledTime, getPreferences } from "../settings/preferences";
@@ -83,7 +84,8 @@ function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (targ
 function Settings({ act, data }: { act: (operation: () => void) => void; data: LocalData }) {
   const { clearHistory } = useNotifications();
   return <div><LocalHeading eyebrow="WORKSPACE SETTINGS" title="Settings" description="Manage your local test workspace." />
-    <BackupPanel workspace="local" scope="local" getData={() => {
+    <SettingsJump local />
+    <div id="settings-backup"><BackupPanel workspace="local" scope="local" getData={() => {
       if (localLoadError()) throw new Error("Local data could not be loaded. Download the stored copy below.");
       return data;
     }} restore={(backup, replace) => {
@@ -91,7 +93,7 @@ function Settings({ act, data }: { act: (operation: () => void) => void; data: L
       if (localLoadError() && !replace) throw new Error("The stored workspace could not be loaded. Download the stored copy and choose replacement to restore.");
       replaceLocalData(replace ? backup.data : mergeLocalData(data, backup.data));
       if (replace) clearHistory();
-    }} />
+    }} /></div>
     <Card className="finance-bill-editor"><h2>Local workspace</h2>
       {localLoadError() && <Button variant="secondary" onClick={() => act(() => {
         const url = URL.createObjectURL(new Blob([rawLocalData()], { type: "application/json" }));
@@ -99,7 +101,7 @@ function Settings({ act, data }: { act: (operation: () => void) => void; data: L
       })}>Download stored copy</Button>}
       <Button onClick={() => { if (window.confirm("Delete all local LifeOS test records?")) act(() => { replaceLocalData(emptyLocalData()); clearHistory(); }); }} variant="ghost">Reset local workspace</Button>
     </Card>
-    <PreferencesEditor /><HomeWidgetSettings />
+    <div id="settings-preferences"><PreferencesEditor /></div><div id="settings-widgets"><HomeWidgetSettings /></div>
     <LocalCategorySettings data={data} />
   </div>;
 }
@@ -141,7 +143,7 @@ function LocalAppContent({ data }: { data: LocalData }) {
   }
   function openTool(item: ToolDestination) {
     if (item.local === "finance") {
-      if (item.id === "transactions" || item.id === "bills" || item.id === "loans" || item.id === "savings" || item.id === "net-worth" || item.id === "reports") openFinance(item.id);
+      if (item.id === "expense" || item.id === "transactions" || item.id === "bills" || item.id === "loans" || item.id === "savings" || item.id === "net-worth" || item.id === "reports") openFinance(item.id);
     } else {
       selectSection(item.local === "notes" ? "Notes" : item.local === "notifications" ? "Notifications" : "Settings");
     }

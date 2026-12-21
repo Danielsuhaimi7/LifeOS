@@ -164,6 +164,11 @@ export function FinancePlanning({ categories, transactions, onError }: {
 
       <Card className="finance-planning-card">
         <div className="finance-planning-card-heading"><div><h3>Monthly expense budgets</h3><p>Compare categorized spending with your monthly limits.</p></div><label className="finance-budget-month"><span>Month</span><input aria-label="Budget month" onChange={(event) => { setMonthKey(event.target.value); setEditingBudget(null); setBudgetAmount(""); setPendingDeleteBudgetId(null); setBudgetFormError(""); }} type="month" value={monthKey} /></label></div>
+        {!budgetLoading && budgets.length > 0 && <div className="allocation-summary">
+          <div><span>Allocated</span><strong>{currency(budgets.reduce((sum, budget) => sum + budget.amountSen, 0))}</strong></div>
+          <div><span>Spent in budgeted categories</span><strong>{currency(budgets.reduce((sum, budget) => sum + (expenseByCategory.get(budget.categoryId) ?? 0), 0))}</strong></div>
+          <div><span>Remaining allocation</span><strong>{currency(budgets.reduce((sum, budget) => sum + budget.amountSen - (expenseByCategory.get(budget.categoryId) ?? 0), 0))}</strong></div>
+        </div>}
         <form className="finance-budget-form" onSubmit={(event) => void submitBudget(event)}>
           <label className="task-field"><span>Expense category</span><select disabled={!!editingBudget} onChange={(event) => setBudgetCategoryId(event.target.value)} required value={budgetCategoryId}>{expenseCategories.length === 0 && <option value="">No active expense categories</option>}{expenseCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
           <label className="task-field"><span>Monthly limit <small>(MYR)</small></span><div className="account-amount-input"><span>RM</span><input inputMode="decimal" onChange={(event) => setBudgetAmount(event.target.value)} placeholder="0.00" value={budgetAmount} /></div></label>

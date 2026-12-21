@@ -12,6 +12,7 @@ export const toolGroups = [
     title: "Finance tools",
     description: "Jump straight to a financial view",
     items: [
+      { id: "expense", label: "Quick expense", description: "Open the expense entry form", path: "/finance/transactions?type=expense", local: "finance" },
       { id: "transactions", label: "Transactions", description: "Review income, expenses and transfers", path: "/finance/transactions", local: "finance" },
       { id: "bills", label: "Bills", description: "Manage recurring bills and payments", path: "/finance#bills", local: "finance" },
       { id: "loans", label: "Loans", description: "Track balances and repayments", path: "/finance#loans", local: "finance" },

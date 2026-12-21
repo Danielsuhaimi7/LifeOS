@@ -43,6 +43,10 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
   const catalog = useCatalog("local");
   const [editing, setEditing] = useState<string | null>(null);
   const [filter, setFilter] = useState<TaskView>("all");
+  const [noteQuery, setNoteQuery] = useState("");
+  const [noteKind, setNoteKind] = useState<"all" | "plain" | "checklist">("all");
+  const visibleNotes = data.notes.filter((note) => (noteKind === "all" || note.kind === noteKind) &&
+    `${note.title} ${note.body} ${note.folder}`.toLowerCase().includes(noteQuery.trim().toLowerCase()));
   useEffect(() => {
     if (section === "Notes" && editing) {
       const editor = document.getElementById("local-note-editor");
@@ -97,6 +101,10 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
       action={<Button onClick={() => setEditing("new")} variant="primary">＋ Add {singular}</Button>} />
     {editing && <div id={section === "Notes" ? "local-note-editor" : undefined}><LocalEditor key={editing} title={`${editing === "new" ? "Add" : "Edit"} ${singular}`} fields={section === "Tasks" ? taskFields.map((field) => field.name === "category" ? { ...field, suggestions: categorySuggestions(catalog, "task") } : field) : section === "Calendar" ? appointmentFields : noteFields} initial={initial} onSave={save} onCancel={() => setEditing(null)} /></div>}
     {section === "Tasks" && <div className="finance-category-actions">{taskViews.map((item) => <Button key={item.id} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)} variant={filter === item.id ? "secondary" : "ghost"}>{item.label}</Button>)}</div>}
+    {section === "Notes" && <div className="ledger-filters">
+      <label className="task-field"><span>Search notes</span><input value={noteQuery} onChange={(event) => setNoteQuery(event.target.value)} /></label>
+      <label className="task-field"><span>Note type</span><select value={noteKind} onChange={(event) => setNoteKind(event.target.value as typeof noteKind)}><option value="all">All notes</option><option value="plain">Plain text</option><option value="checklist">Checklists</option></select></label>
+    </div>}
     <div className="preview-cards">
       {section === "Tasks" && (data.tasks.filter((item) => matchesTaskView(filter, item.done, item.dueDate, today)).sort((a, b) => compareCompletion(a.done, b.done) || a.dueDate.localeCompare(b.dueDate)).map((item) =>
         <LocalRow key={item.id} className={item.done ? "local-task-complete" : ""} title={item.title} detail={`${dateLabel(item.dueDate)} · ${item.priority} · ${item.done ? "Completed" : "Open"}${item.repeat !== "none" ? ` · ${item.repeat}` : ""}`}>
@@ -109,7 +117,7 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
         <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${formatScheduledTime(item.date, item.start)} – ${formatScheduledTime(item.date, item.end)} · ${getPreferences().displayTimeZone}${item.location ? ` · ${item.location}` : ""}`}>
           <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.appointments, item.id)))} />
         </LocalRow>) : <LocalEmpty>No appointments yet.</LocalEmpty>)}
-      {section === "Notes" && (data.notes.length ? data.notes.map((item) => <Card className="finance-budget-row local-record-card" key={item.id}>
+      {section === "Notes" && (visibleNotes.length ? visibleNotes.map((item) => <Card className="finance-budget-row local-record-card" key={item.id}>
         <div className="finance-budget-row-heading"><div><button type="button" className="local-note-title" onClick={() => setEditing(item.id)}>{item.title || "Untitled note"}</button><span>{item.kind}{item.folder ? ` · ${item.folder}` : ""}</span></div><div className="finance-category-actions"><NoteActions title={item.title || "Untitled note"} onDelete={() => act(() => { updateLocalData((draft) => removeRecord(draft.notes, item.id)); if (editing === item.id) setEditing(null); })} /></div></div>
         {item.kind === "plain" ? <p className="local-note-body">{item.body}</p> : item.body && item.body.split("\n").map((line, index) => {
           const match = line.match(/^(?:- )?\[([x ])\] ?(.*)$/i);

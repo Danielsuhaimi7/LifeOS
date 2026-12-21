@@ -1381,6 +1381,11 @@ button.dashboard-more-link { background: none; border: 0; padding: var(--space-2
 .home-widget-settings li > div { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 
 .tools-hub { width: min(1000px, 100%); margin: 0 auto; padding: var(--space-8) 0 var(--space-12); }
+.settings-jump { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-5); }
+.settings-jump button { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-accent-strong); cursor: pointer; }
+.allocation-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-3); padding: var(--space-3); background: var(--color-surface-subtle); border-radius: var(--radius-md); }
+.allocation-summary > div { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+.allocation-summary span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .ledger-month-picker { display: flex; align-items: end; gap: var(--space-2); min-width: 0; }
 .ledger-month-picker .task-field { min-width: 0; margin: 0; }
 .ledger-month-picker input { min-width: 0; width: 100%; }

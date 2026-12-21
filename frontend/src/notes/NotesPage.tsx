@@ -67,6 +67,7 @@ export function NotesPage() {
   const [error, setError] = useState("");
   const [folderFilter, setFolderFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [kindFilter, setKindFilter] = useState<"all" | NoteKind>("all");
   const [selectedNoteId, setSelectedNoteId] = useState("");
   const [draft, setDraft] = useState<NoteInput | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -100,9 +101,9 @@ export function NotesPage() {
     return orderedNotes.filter((note) => {
       const folderMatches = folderFilter === "all" || (folderFilter === "unfiled" ? !note.folderId : note.folderId === folderFilter);
       const text = `${note.title} ${note.body}`.toLocaleLowerCase();
-      return folderMatches && (!query || text.includes(query));
+      return folderMatches && (kindFilter === "all" || note.kind === kindFilter) && (!query || text.includes(query));
     });
-  }, [folderFilter, orderedNotes, search]);
+  }, [folderFilter, orderedNotes, search, kindFilter]);
   const selectedNote = notes.find((note) => note.id === selectedNoteId) ?? null;
 
   useEffect(() => {
@@ -231,6 +232,7 @@ export function NotesPage() {
     <div className="notes-workspace">
       <Card className="notes-sidebar" padding="compact">
         <label className="task-search"><span aria-hidden="true">⌕</span><input aria-label="Search notes" onChange={(event) => setSearch(event.target.value)} placeholder="Search notes" value={search} /></label>
+        <label className="task-field"><span>Note type</span><select value={kindFilter} onChange={(event) => setKindFilter(event.target.value as "all" | NoteKind)}><option value="all">All notes</option><option value="plain">Plain text</option><option value="checklist">Checklists</option></select></label>
         <div className="notes-folder-list" aria-label="Note folders">
           <button className={folderFilter === "all" ? "notes-folder is-selected" : "notes-folder"} onClick={() => setFolderFilter("all")} type="button">All notes <span>{notes.length}</span></button>
           <button className={folderFilter === "unfiled" ? "notes-folder is-selected" : "notes-folder"} onClick={() => setFolderFilter("unfiled")} type="button">Unfiled <span>{notes.filter((note) => !note.folderId).length}</span></button>

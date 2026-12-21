@@ -1,4 +1,5 @@
 import { HomeWidgetSettings } from "./HomeWidgetSettings";
+import { SettingsJump } from "./SettingsJump";
 import { Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { PreferencesEditor } from "./PreferencesEditor";
@@ -38,13 +39,14 @@ export function SettingsPage() {
       </Card>
     </section>
 
-    <PreferencesEditor /><HomeWidgetSettings />
-    <InstallLifeOS />
-    {user && <ConnectedCategorySettings key={user.uid} userId={user.uid} />}
-    {user && <BackupPanel key={user.uid} workspace="connected" scope={`connected:${user.uid}`}
+    <SettingsJump />
+    <div id="settings-preferences"><PreferencesEditor /></div><div id="settings-widgets"><HomeWidgetSettings /></div>
+    <div id="settings-install"><InstallLifeOS /></div>
+    <div id="settings-categories">{user && <ConnectedCategorySettings key={user.uid} userId={user.uid} />}</div>
+    <div id="settings-backup">{user && <BackupPanel key={user.uid} workspace="connected" scope={`connected:${user.uid}`}
       getData={() => exportConnected(user.uid)} restore={async (backup) => {
         if (!validateConnectedData(backup.data)) throw new Error("Invalid connected records.");
         await mergeConnected(user.uid, backup.data);
-      }} />}
+      }} />}</div>
   </div>;
 }
