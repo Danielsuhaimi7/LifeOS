@@ -132,7 +132,7 @@ export function FinanceLoans({ accounts, onError }: { accounts: LifeAccount[]; o
     finally { setSaving(false); }
   }
 
-  return <section className="finance-planning" aria-label="Loans">
+  return <section id="loans" className="finance-planning" aria-label="Loans">
     <div className="finance-section-heading"><div><p className="text-eyebrow">TRACK YOUR BORROWING</p><h2>Loans</h2></div><Button onClick={() => setEditor({ loan: null })} variant="secondary">＋ Add loan</Button></div>
     {editor && <LoanEditor key={editor.loan?.id ?? "new"} loan={editor.loan} accounts={accounts} saving={saving} onSave={save} onCancel={() => setEditor(null)} />}
     {repaymentEditor && <LoanRepaymentEditor key={repaymentEditor.id} loan={repaymentEditor} accounts={accounts} saving={saving} onSave={repay} onCancel={() => setRepaymentEditor(null)} />}

@@ -18,6 +18,7 @@ import { updateLocalData } from "./localStore";
 import { archivedCategory, categorySuggestions, useCatalog } from "../categories/categoryCatalog";
 
 type Tab = "Accounts" | "Transactions" | "Bills" | "Loans" | "Savings" | "Assets" | "Reports";
+export type LocalFinanceTarget = FinanceDestination | LedgerKind | "transactions" | "loans" | "reports";
 type EditorKind = "account" | "transaction" | "bill" | "billPayment" | "loan" | "repayment" | "goal" | "contribution" | "asset";
 const tabs: Tab[] = ["Accounts", "Transactions", "Bills", "Loans", "Savings", "Assets", "Reports"];
 const nameField: Field = { name: "name", label: "Name", required: true, maxLength: 80 };
@@ -28,10 +29,10 @@ const fixed = (sen: number) => (sen / 100).toFixed(2);
 function required(value: string) { if (!value.trim()) throw new Error("Enter a name."); return value.trim(); }
 function date(value: string) { if (!validBillDate(value)) throw new Error("Choose a valid date."); return value; }
 
-export function LocalFinance({ data, act, initialTarget }: { data: LocalData; act: Action; initialTarget?: FinanceDestination | LedgerKind | "transactions" }) {
+export function LocalFinance({ data, act, initialTarget }: { data: LocalData; act: Action; initialTarget?: LocalFinanceTarget }) {
   const catalog = useCatalog("local");
   const quickKind = initialTarget === "income" || initialTarget === "expense" || initialTarget === "transfer" ? initialTarget : undefined;
-  const [tab, setTab] = useState<Tab>(quickKind || initialTarget === "transactions" ? "Transactions" : initialTarget === "bills" ? "Bills" : initialTarget === "savings" ? "Savings" : "Accounts");
+  const [tab, setTab] = useState<Tab>(quickKind || initialTarget === "transactions" ? "Transactions" : initialTarget === "bills" ? "Bills" : initialTarget === "loans" ? "Loans" : initialTarget === "reports" ? "Reports" : initialTarget === "savings" ? "Savings" : "Accounts");
   const [newKind, setNewKind] = useState<LedgerKind>(quickKind ?? "expense");
   const [editor, setEditor] = useState<{ kind: EditorKind; id: string; dueDate?: string } | null>(quickKind && data.accounts.some((item) => !item.archived) ? { kind: "transaction", id: "new" } : null);
   useEffect(() => {

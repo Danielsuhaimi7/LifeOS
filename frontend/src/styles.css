@@ -1379,6 +1379,38 @@ textarea:focus-visible, [tabindex]:focus-visible,
 .home-payments-empty { margin: var(--space-3) 0; }
 button.dashboard-more-link { background: none; border: 0; padding: var(--space-2); cursor: pointer; }
 .home-widget-settings li > div { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+.tools-hub { width: min(1000px, 100%); margin: 0 auto; padding: var(--space-8) 0 var(--space-12); }
+.tools-hub-heading { margin-bottom: var(--space-8); }
+.tools-hub-heading .heading-display { margin: var(--space-2) 0; }
+.tools-hub-heading .text-body { margin: 0; }
+.tools-hub-section { margin-bottom: var(--space-8); }
+.tools-hub-section-heading { margin-bottom: var(--space-3); }
+.tools-hub-section-heading h2 { margin: 0; font-size: var(--font-size-lg); }
+.tools-hub-section-heading p { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.tools-hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: var(--space-3); }
+.tools-hub-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 76px;
+  padding: var(--space-4);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+}
+.tools-hub-link:hover, .tools-hub-link:focus-visible { border-color: var(--color-accent); background: var(--color-surface-subtle); }
+.tools-hub-link > span:first-child { display: grid; gap: 3px; min-width: 0; }
+.tools-hub-link strong, .tools-hub-link small { overflow-wrap: anywhere; }
+.tools-hub-link small { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.tools-hub-arrow { color: var(--color-accent-strong); font-size: 1.5rem; }
+@media (max-width: 720px), (pointer: coarse) and (max-width: 950px) {
+  .tools-hub { padding-top: var(--space-4); }
+  .tools-hub-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
 @media (max-width: 480px) {
   .dashboard-heading { align-items: flex-start; flex-direction: column; gap: var(--space-2); }
   .home-widget-settings li { flex-wrap: wrap; }

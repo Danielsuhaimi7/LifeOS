@@ -1,5 +1,5 @@
 import { MobileNavIcon } from "./components/MobileNavIcon";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import {
   BrowserRouter,
   NavLink,
@@ -20,6 +20,7 @@ import {
 import { FirebaseAuthProvider, useAuth } from "./auth/FirebaseAuthProvider";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { usePreferenceTheme } from "./settings/usePreferences";
+import { ToolsHub } from "./navigation/ToolsHub";
 
 const TasksPage = lazy(() => import("./tasks/TasksPage").then((module) => ({ default: module.TasksPage })));
 const CalendarPage = lazy(() => import("./calendar/CalendarPage").then((module) => ({ default: module.CalendarPage })));
@@ -40,16 +41,13 @@ const desktopNavigation: NavigationItem[] = [
   { label: "Calendar", to: "/calendar" },
   { label: "Notes", to: "/notes" },
   { label: "Finance", to: "/finance" },
+  { label: "Tools", to: "/tools" },
   { label: "Settings", to: "/settings" },
 ];
 
 const mobileNavigation = desktopNavigation.filter((item) =>
   ["/", "/tasks", "/calendar", "/finance"].includes(item.to),
 );
-const moreNavigation = desktopNavigation.filter((item) =>
-  ["/notes", "/settings"].includes(item.to),
-);
-
 function App() {
   usePreferenceTheme();
   return (
@@ -81,18 +79,16 @@ function AppLayoutContent() {
   const previousPath = useRef(location.pathname);
   const navigate = useNavigate();
   const { user, error, signOutUser } = useAuth();
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   useEffect(() => {
-    setIsMoreOpen(false);
     if (previousPath.current !== location.pathname) {
       document.getElementById("main-content")?.focus();
       previousPath.current = location.pathname;
     }
   }, [location.pathname]);
 
-  const isMoreActive = moreNavigation.some((item) =>
-    location.pathname.startsWith(item.to),
+  const isMoreActive = ["/tools", "/notes", "/settings", "/notifications"].some((path) =>
+    location.pathname === path || location.pathname.startsWith(path + "/"),
   );
   const initials = user?.displayName?.trim().charAt(0).toUpperCase() || "Y";
 
@@ -143,6 +139,7 @@ function AppLayoutContent() {
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/finance/transactions" element={<FinancePage />} />
             <Route path="/finance/reports" element={<FinanceReportsPage />} />
+            <Route path="/tools" element={<ToolsHub onNavigate={(item) => navigate(item.path)} />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/notifications" element={<NotificationCentre onOpen={(target) => navigate("/" + target)} />} />
             <Route path="*" element={<NotFoundPage />} />
@@ -159,33 +156,11 @@ function AppLayoutContent() {
           <NavigationLink item={item} key={item.to} compact />
         ))}
 
-        <Button
-          aria-expanded={isMoreOpen}
-          aria-controls="mobile-more-menu"
-          className={"mobile-more-button" + (isMoreActive ? " active" : "")}
-          onClick={() => setIsMoreOpen((open) => !open)}
-          variant="ghost"
-        >
+        <NavLink to="/tools" className={"mobile-more-button" + (isMoreActive ? " active" : "")}>
           <MobileNavIcon name="More" />
           More
-        </Button>
+        </NavLink>
       </nav>
-
-      {isMoreOpen && (
-        <nav
-          aria-label="More sections"
-          className="mobile-more-panel"
-          id="mobile-more-menu"
-        >
-          {moreNavigation.map((item) => (
-            <NavigationLink
-              item={item}
-              key={item.to}
-              onNavigate={() => setIsMoreOpen(false)}
-            />
-          ))}
-        </nav>
-      )}
     </main>
   );
 }

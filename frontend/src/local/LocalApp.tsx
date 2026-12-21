@@ -11,7 +11,9 @@ import { Button, Card } from "../components/ui";
 import { FinanceHomePanel, RecentTransactions, type FinanceDestination } from "../finance/FinanceHomePanel";
 import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
 import { billToday } from "../finance/billSchedule";
-import { LocalFinance } from "./LocalFinance";
+import { LocalFinance, type LocalFinanceTarget } from "./LocalFinance";
+import { ToolsHub } from "../navigation/ToolsHub";
+import type { ToolDestination } from "../navigation/toolsNavigation";
 import { LocalQuickAdd } from "./LocalQuickAdd";
 import { NotificationProvider, useNotifications } from "../notifications/NotificationProvider";
 import { NotificationBell, NotificationCentre } from "../notifications/NotificationCentre";
@@ -26,11 +28,16 @@ import { LocalEmpty, LocalHeading, dateLabel } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
 import { localLoadError, rawLocalData, replaceLocalData, updateLocalData, useLocalData } from "./localStore";
 
-const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Notifications", "Settings"] as const;
+const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Tools", "Notifications", "Settings"] as const;
 type Section = typeof sections[number];
 function route(): Section {
-  const name = decodeURIComponent(window.location.hash.slice(1));
+  const name = decodeURIComponent(window.location.hash.slice(1)).split("/")[0];
   return sections.find((item) => item.toLowerCase() === name.toLowerCase()) ?? "Home";
+}
+function financeRouteTarget(): LocalFinanceTarget | undefined {
+  const [section, target] = window.location.hash.slice(1).toLowerCase().split("/");
+  const targets: LocalFinanceTarget[] = ["transactions", "bills", "loans", "savings", "net-worth", "reports", "income", "expense", "transfer"];
+  return section === "finance" ? targets.find((item) => item === target) : undefined;
 }
 function navigate(section: Section) { window.location.hash = section === "Home" ? "" : section.toLowerCase(); }
 
@@ -112,17 +119,16 @@ function LocalAppContent({ data }: { data: LocalData }) {
   const [section, setSection] = useState<Section>(route);
   const previousSection = useRef(section);
   const [error, setError] = useState("");
-  const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
     if (previousSection.current !== section) {
       document.getElementById("main-content")?.focus();
       previousSection.current = section;
     }
   }, [section]);
-  const [financeTarget, setFinanceTarget] = useState<FinanceDestination | LedgerKind | "transactions" | undefined>();
-  function openFinance(target: FinanceDestination | LedgerKind | "transactions") { setFinanceTarget(target); navigate("Finance"); }
+  const [financeTarget, setFinanceTarget] = useState<LocalFinanceTarget | undefined>(financeRouteTarget);
+  function openFinance(target: LocalFinanceTarget) { setFinanceTarget(target); window.location.hash = `finance/${target}`; }
   useEffect(() => {
-    const change = () => { setSection(route()); setError(""); setMoreOpen(false); };
+    const change = () => { setSection(route()); setFinanceTarget(financeRouteTarget()); setError(""); };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
@@ -131,17 +137,21 @@ function LocalAppContent({ data }: { data: LocalData }) {
     catch (value) { setError(value instanceof Error ? value.message : "The local operation could not be completed."); return false; }
   }
   function selectSection(item: Section) {
-    setFinanceTarget(undefined); setMoreOpen(false); navigate(item);
+    setFinanceTarget(undefined); navigate(item);
+  }
+  function openTool(item: ToolDestination) {
+    if (item.local === "finance") {
+      if (item.id === "transactions" || item.id === "bills" || item.id === "loans" || item.id === "savings" || item.id === "net-worth" || item.id === "reports") openFinance(item.id);
+    } else {
+      selectSection(item.local === "notes" ? "Notes" : item.local === "notifications" ? "Notifications" : "Settings");
+    }
   }
   const primarySections: Section[] = ["Home", "Tasks", "Calendar", "Finance"];
   const nav = (mobile = false) => mobile ? <>
     <nav className="local-mobile-nav" aria-label="Mobile sections">
       {primarySections.map((item) => <button key={item} type="button" className={"mobile-nav-link" + (section === item ? " active" : "")} aria-current={section === item ? "page" : undefined} onClick={() => selectSection(item)}><MobileNavIcon name={item} />{item}</button>)}
-      <button type="button" className="mobile-more-button" aria-expanded={moreOpen} aria-controls="local-more-menu" onClick={() => setMoreOpen(!moreOpen)}><MobileNavIcon name="More" />More</button>
+      <button type="button" className={"mobile-more-button" + (!primarySections.includes(section) ? " active" : "")} aria-current={section === "Tools" ? "page" : undefined} onClick={() => selectSection("Tools")}><MobileNavIcon name="More" />More</button>
     </nav>
-    {moreOpen && <nav id="local-more-menu" className="local-more-menu" aria-label="More sections">
-      {sections.filter((item) => !primarySections.includes(item)).map((item) => <button key={item} type="button" className="nav-link" onClick={() => selectSection(item)}>{item}</button>)}
-    </nav>}
   </> : <nav className="sidebar-nav" aria-label="LifeOS sections">
     {sections.map((item) => <button key={item} type="button" className={"nav-link" + (section === item ? " active" : "")} aria-current={section === item ? "page" : undefined} onClick={() => selectSection(item)}><span className="nav-dot" aria-hidden="true" />{item}</button>)}
   </nav>;
@@ -155,6 +165,7 @@ function LocalAppContent({ data }: { data: LocalData }) {
         {(["Tasks", "Notes"] as string[]).includes(section) && <LocalProductivity key={section} section={section as ProductivitySection} data={data} act={act} />}
         {section === "Calendar" && <LocalCalendar data={data} act={act} />}
         {section === "Finance" && <LocalFinance key={financeTarget ?? "overview"} data={data} act={act} initialTarget={financeTarget} />}
+        {section === "Tools" && <ToolsHub local onNavigate={openTool} />}
         {section === "Notifications" && <NotificationCentre onOpen={(target) => navigate(target === "tasks" ? "Tasks" : target === "calendar" ? "Calendar" : "Finance")} />}
         {section === "Settings" && <Settings act={act} data={data} />}
       </div><footer className="app-footer">LifeOS · Local test workspace</footer>

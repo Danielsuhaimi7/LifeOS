@@ -144,7 +144,7 @@ export function FinancePage() {
   const [pendingArchiveId, setPendingArchiveId] = useState<string | null>(null);
   const [pendingDeleteTransactionId, setPendingDeleteTransactionId] = useState<string | null>(null);
   useEffect(() => {
-    if (loading || transactionsPage || !["#bills", "#savings", "#net-worth"].includes(location.hash)) return;
+    if (loading || transactionsPage || !["#bills", "#loans", "#savings", "#net-worth"].includes(location.hash)) return;
     const frame = window.requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
     return () => window.cancelAnimationFrame(frame);
   }, [loading, transactionsPage, location.hash]);
