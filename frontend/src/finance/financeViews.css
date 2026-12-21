@@ -101,3 +101,22 @@
   body.printing-financial-report .financial-report .card { break-inside: avoid; box-shadow: none; background: white; border: 1px solid #cbd3ce; margin: 0 0 0.75rem; padding: 0.75rem; }
   body.printing-financial-report .financial-report .report-bar i { print-color-adjust: exact; }
 }
+.ledger-row-open {
+  width: 100%;
+  border: 0;
+  color: var(--color-text);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  grid-template-columns: 36px minmax(0, 1fr) auto 16px;
+}
+.ledger-row-open:hover { background: var(--color-surface-subtle); }
+.ledger-open-chevron { color: var(--color-text-muted); font-size: 1.4rem; }
+.transaction-detail-page { width: min(760px, 100%); margin: 0 auto; padding: var(--space-8) 0; }
+.transaction-delete-section { margin-top: var(--space-5); }
+.button.transaction-delete-button { color: #a23732; }
+@media (max-width: 520px) {
+  .ledger-row-open { grid-template-columns: 32px minmax(0, 1fr) auto 12px; gap: var(--space-2); }
+  .ledger-row-open .finance-transaction-amount { overflow-wrap: anywhere; }
+  .transaction-detail-page { padding: var(--space-5) 0; }
+}

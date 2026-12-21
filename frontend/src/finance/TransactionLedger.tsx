@@ -1,5 +1,5 @@
 import { formatDateKey, formatMoney } from "../settings/preferences";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday } from "./billSchedule";
 import { summarizeTransactions, type LedgerEntry, type LedgerKind } from "./transactionSummary";
@@ -9,8 +9,8 @@ export function financeMoney(sen: number) {
   return formatMoney(sen);
 }
 const colors = ["#527b68", "#b47b4e", "#6389a7", "#9278a2", "#9b9b78", "#87918b"];
-export function TransactionLedger({ entries, onAdd, actions, canAdd = true }: {
-  entries: LedgerEntry[]; onAdd: (kind: LedgerKind) => void; actions: (entry: LedgerEntry) => ReactNode; canAdd?: boolean;
+export function TransactionLedger({ entries, onAdd, onOpen, canAdd = true }: {
+  entries: LedgerEntry[]; onAdd: (kind: LedgerKind) => void; onOpen: (entry: LedgerEntry) => void; canAdd?: boolean;
 }) {
   const [month, setMonth] = useState(() => billToday().slice(0, 7));
   const [kind, setKind] = useState<"all" | LedgerKind>("all");
@@ -47,12 +47,12 @@ export function TransactionLedger({ entries, onAdd, actions, canAdd = true }: {
     </Card>
     <div className="ledger-days">{summary.days.length ? summary.days.map(([date, items]) => <section key={date}>
       <h2 className="ledger-day-heading">{formatDateKey(date)}</h2>
-      <Card className="ledger-day-card">{items.map((entry) => <div className="ledger-row" key={entry.id}>
+      <Card className="ledger-day-card">{items.map((entry) => <button type="button" className="ledger-row ledger-row-open" key={entry.id} onClick={() => onOpen(entry)} aria-label={`Open transaction ${entry.memo || entry.category || entry.kind}`}>
         <span className={`transaction-kind-mark is-${entry.kind}`} aria-hidden="true">{entry.kind === "income" ? "↙" : entry.kind === "expense" ? "↗" : "⇄"}</span>
         <div className="finance-transaction-main"><strong>{entry.memo || entry.category || entry.kind}</strong><span>{[entry.category, entry.account].filter(Boolean).join(" · ")}</span></div>
         <strong className={`finance-transaction-amount is-${entry.kind}`}>{entry.kind === "expense" ? "−" : entry.kind === "income" ? "+" : "↔ "}{financeMoney(entry.amountSen)}</strong>
-        <div className="ledger-row-actions">{actions(entry)}</div>
-      </div>)}</Card>
+        <span className="ledger-open-chevron" aria-hidden="true">›</span>
+      </button>)}</Card>
     </section>) : <Card><p>No matching transactions for this month.</p></Card>}</div>
   </section>;
 }

@@ -1,3 +1,4 @@
+import { TransactionDetailPage } from "./TransactionDetailPage";
 import { formatMoney } from "../settings/preferences";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { NavLink, useLocation } from "react-router";
@@ -200,8 +201,8 @@ export function FinancePage() {
   async function removeTransaction(transaction: LifeTransaction) {
     if (!user) return;
     setSaving(true); setError("");
-    try { await deleteTransaction(user.uid, transaction.id); setPendingDeleteTransactionId(null); }
-    catch (value) { setError(errorMessage(value)); }
+    try { await deleteTransaction(user.uid, transaction.id); setPendingDeleteTransactionId(null); return true; }
+    catch (value) { setError(errorMessage(value)); return false; }
     finally { setSaving(false); }
   }
 
@@ -232,18 +233,29 @@ export function FinancePage() {
     memo: item.memo ?? "", linked: Boolean(item.billPaymentId || item.loanRepaymentId),
   })), [transactions, categoryById, accounts]);
 
-  if (transactionsPage) return <div className="finance-page">
+  const transactionDetail = transactionEditorOpen && editingTransaction ? <TransactionDetailPage saving={saving}
+    onBack={() => { setTransactionEditorOpen(false); setEditingTransaction(null); setError(""); }}
+    onDelete={editingTransaction.billPaymentId || editingTransaction.loanRepaymentId ? undefined : async () => {
+      if (await removeTransaction(editingTransaction)) { setTransactionEditorOpen(false); setEditingTransaction(null); }
+      else throw new Error("Could not delete this transaction. Please try again.");
+    }}>
+    {error && <p role="alert" className="tasks-error">{error}</p>}
+    {editingTransaction.billPaymentId || editingTransaction.loanRepaymentId ? <p>Linked payment. Manage it from Bills or Loans.</p> :
+      <TransactionEditor key={editingTransaction.id} accounts={accounts} categories={categories} transaction={editingTransaction} initialKind={initialKind} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}
+  </TransactionDetailPage> : null;
+
+  if (transactionsPage) return <>{transactionDetail}<div className="finance-page" hidden={Boolean(transactionDetail)}>
     <NavLink className="finance-back-link" to="/finance">← Finance overview</NavLink>
     {error && <p className="tasks-error" role="alert">{error}</p>}
-    {transactionEditorOpen && <TransactionEditor key={`${editingTransaction?.id ?? "new"}-${initialKind}`} accounts={editingTransaction ? accounts : activeAccounts} categories={categories} transaction={editingTransaction} initialKind={initialKind} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}
-    {loading ? <p>Loading transactions…</p> : balancesUnavailable ? <p>Transactions are unavailable.</p> : <TransactionLedger entries={ledgerEntries} canAdd={activeAccounts.length > 0} onAdd={(kind: LedgerKind) => openTransactionEditor(null, kind)} actions={(entry) => {
+    {transactionEditorOpen && !transactionDetail && <TransactionEditor key={`${editingTransaction?.id ?? "new"}-${initialKind}`} accounts={editingTransaction ? accounts : activeAccounts} categories={categories} transaction={editingTransaction} initialKind={initialKind} saving={saving} onSave={saveTransaction} onCancel={() => { setTransactionEditorOpen(false); setEditingTransaction(null); }} />}
+    {loading ? <p>Loading transactions…</p> : balancesUnavailable ? <p>Transactions are unavailable.</p> : <TransactionLedger entries={ledgerEntries} canAdd={activeAccounts.length > 0} onAdd={(kind: LedgerKind) => openTransactionEditor(null, kind)} onOpen={(entry) => {
       const item = transactions.find((transaction) => transaction.id === entry.id);
-      if (!item || entry.linked) return <span>Linked payment</span>;
-      return pendingDeleteTransactionId === item.id ? <><Button disabled={saving} onClick={() => void removeTransaction(item)} variant="ghost">Confirm delete</Button><Button onClick={() => setPendingDeleteTransactionId(null)} variant="ghost">Cancel</Button></> :
-        <><Button onClick={() => openTransactionEditor(item)} variant="ghost">Edit</Button><Button onClick={() => setPendingDeleteTransactionId(item.id)} variant="ghost">Delete</Button></>;
+      if (item) openTransactionEditor(item);
     }} />}
     {!loading && !activeAccounts.length && <p className="account-privacy-note">Add an active account in Finance before recording a transaction.</p>}
-  </div>;
+  </div></>;
+
+  if (transactionDetail) return transactionDetail;
 
   function renderAccount(account: LifeAccount) {
     return <Card className="account-card" key={account.id} padding="compact">
