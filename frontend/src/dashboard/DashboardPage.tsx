@@ -1,3 +1,4 @@
+import { HomeWidgetLayout } from "./HomeWidgetLayout";
 import { useEffect, useMemo, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { Timestamp } from "firebase/firestore";
@@ -8,7 +9,7 @@ import { dateInputValue, ensureUserProfile, setTaskCompleted, subscribeToTasks, 
 import { subscribeToAppointments, type Appointment } from "../calendar/calendarRepository";
 import { subscribeToAccounts, type LifeAccount } from "../finance/accountRepository";
 import { subscribeToTransactions, type LifeTransaction } from "../finance/transactionRepository";
-import { availableFunds, FinanceHomePanel, RecentTransactions } from "../finance/FinanceHomePanel";
+import { FinanceHomePanel, RecentTransactions } from "../finance/FinanceHomePanel";
 import type { LedgerEntry } from "../finance/transactionSummary";
 import { formatDisplayTime, getPreferences } from "../settings/preferences";
 
@@ -102,7 +103,6 @@ export function DashboardPage() {
   });
   const monthIncomeSen = monthTransactions.filter((item) => item.kind === "income").reduce((total, item) => total + item.amountSen, 0);
   const monthExpenseSen = monthTransactions.filter((item) => item.kind === "expense").reduce((total, item) => total + item.amountSen, 0);
-  const available = availableFunds(accounts, transactions);
   const ledger: LedgerEntry[] = transactions.map((item) => ({
     id: item.id, kind: item.kind, amountSen: item.amountSen, date: dateInputValue(item.occurredAt),
     category: item.kind === "transfer" ? "Transfer" : item.kind === "income" ? "Income" : "Expense",
@@ -135,20 +135,18 @@ export function DashboardPage() {
       <Card className="dashboard-summary-card"><span className="dashboard-summary-icon" aria-hidden="true">↗</span><div><span>Overdue tasks</span><strong>{loading ? "—" : overdueTasks.length}</strong><small>{overdueTasks.length ? "ready for a fresh look" : "nothing waiting"}</small></div></Card>
     </section>
 
-    {financeLoading || financeUnavailable ? <section className="dashboard-finance-overview"><h2>Finance overview</h2><p>{financeLoading ? "Loading finance overview…" : "Finance overview is unavailable."}</p></section> :
-      <FinanceHomePanel available={available} income={monthIncomeSen} expense={monthExpenseSen} accounts={accounts} transactions={transactions}
-        onSection={(section) => navigate(`/finance#${section}`)} onFinance={() => navigate("/finance")} />}
-
-    <div className="dashboard-content-grid">
-      <section className="dashboard-section" aria-label="Today's tasks"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><NavLink to="/tasks">View all</NavLink></div>
+    <HomeWidgetLayout widgets={{
+      finance: (financeLoading || financeUnavailable ? <section className="dashboard-finance-overview"><h2>Finance overview</h2><p>{financeLoading ? "Loading finance overview…" : "Finance overview is unavailable."}</p></section> :
+      <FinanceHomePanel income={monthIncomeSen} expense={monthExpenseSen} accounts={accounts} transactions={transactions}
+        onSection={(section) => navigate(`/finance#${section}`)} onFinance={() => navigate("/finance")} />),
+      tasks: (<section className="dashboard-section" aria-label="Today's tasks"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><NavLink to="/tasks">View all</NavLink></div>
         {loading ? <Card className="dashboard-empty"><p>Loading your day…</p></Card> : todayTasks.length === 0 ? <Card className="dashboard-empty"><span aria-hidden="true">✦</span><h3>A little room to breathe</h3><p>No tasks are due today. Add one whenever something needs a place.</p><NavLink className="button button--secondary" to="/tasks">Open tasks</NavLink></Card> : <Card className="dashboard-task-list" padding="compact">{todayTasks.slice(0, 6).map((task) => <div className="dashboard-task-row" key={task.id}><button aria-label={`Complete ${task.title}`} className="dashboard-task-check" disabled={savingTaskId === task.id} onClick={() => void completeTask(task)} type="button">{savingTaskId === task.id ? "…" : ""}</button><div><strong>{task.title}</strong>{task.category && <span>{task.category}</span>}</div>{task.priority === "high" && <small>High</small>}</div>)}{todayTasks.length > 6 && <NavLink className="dashboard-more-link" to="/tasks">See {todayTasks.length - 6} more tasks</NavLink>}</Card>}
-      </section>
-
-      <section className="dashboard-section" aria-label="Upcoming appointments"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><NavLink to="/calendar">Calendar</NavLink></div>
+      </section>),
+      upcoming: (<section className="dashboard-section" aria-label="Upcoming appointments"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><NavLink to="/calendar">Calendar</NavLink></div>
         {loading ? <Card className="dashboard-empty"><p>Loading your appointments…</p></Card> : upcomingAppointments.length === 0 ? <Card className="dashboard-empty"><span aria-hidden="true">◷</span><h3>Your week is open</h3><p>Appointments you add will appear here.</p><NavLink className="button button--secondary" to="/calendar">Open calendar</NavLink></Card> : <div className="dashboard-appointment-list">{upcomingAppointments.slice(0, 5).map((item) => { const day = dateInputValue(item.startAt); return <Card className="dashboard-appointment" key={item.id} padding="compact"><div className="dashboard-appointment-date"><strong>{day.slice(8, 10)}</strong><span>{new Intl.DateTimeFormat("en-MY", { timeZone: zone, month: "short" }).format(item.startAt.toDate())}</span></div><div><strong>{item.title}</strong><span>{day === today ? "Today" : dayLabel(day).split(",")[0]} · {item.allDay ? "All day" : timeLabel(item.startAt)}</span>{item.location && <small>{item.location}</small>}</div></Card>; })}<NavLink className="dashboard-more-link" to="/calendar">View calendar</NavLink></div>}
-      </section>
-    </div>
-    {!financeLoading && !financeUnavailable && <RecentTransactions entries={ledger} onOpen={() => navigate("/finance/transactions")} />}
+      </section>),
+      transactions: (!financeLoading && !financeUnavailable && <RecentTransactions entries={ledger} onOpen={() => navigate("/finance/transactions")} />),
+    }} />
 
   </div>;
 }

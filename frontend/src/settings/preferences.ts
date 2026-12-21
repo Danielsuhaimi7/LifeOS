@@ -1,3 +1,4 @@
+import { homeWidgets, parseHomeWidgetOrder, type HomeWidget } from "./homeWidgetOrder.ts";
 export const timeZones = ["Asia/Kuala_Lumpur", "Asia/Singapore", "Asia/Tokyo", "Europe/London", "America/New_York", "UTC"] as const;
 export type Preferences = {
   theme: "light" | "dark" | "system";
@@ -5,10 +6,11 @@ export type Preferences = {
   currencyDisplay: "symbol" | "code";
   displayTimeZone: typeof timeZones[number];
   weekStart: "sunday" | "monday";
+  homeWidgetOrder: HomeWidget[];
 };
 export const defaultPreferences: Preferences = {
   theme: "light", dateFormat: "DMY", currencyDisplay: "symbol",
-  displayTimeZone: "Asia/Kuala_Lumpur", weekStart: "sunday",
+  displayTimeZone: "Asia/Kuala_Lumpur", weekStart: "sunday", homeWidgetOrder: [...homeWidgets],
 };
 export function parsePreferences(value: unknown): Preferences {
   if (!value || typeof value !== "object") return { ...defaultPreferences };
@@ -19,6 +21,7 @@ export function parsePreferences(value: unknown): Preferences {
     currencyDisplay: input.currencyDisplay === "code" ? "code" : "symbol",
     displayTimeZone: timeZones.find((zone) => zone === input.displayTimeZone) ?? defaultPreferences.displayTimeZone,
     weekStart: input.weekStart === "monday" ? "monday" : "sunday",
+    homeWidgetOrder: parseHomeWidgetOrder(input.homeWidgetOrder),
   };
 }
 export function formatDateKey(value: string, preferences: Preferences = getPreferences()) {

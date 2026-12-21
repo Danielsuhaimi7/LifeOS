@@ -1,9 +1,11 @@
+import { HomeWidgetLayout } from "../dashboard/HomeWidgetLayout";
+import { HomeWidgetSettings } from "../settings/HomeWidgetSettings";
 import { LocalCalendar } from "./LocalCalendar";
 import { addSampleWorkspace } from "./sampleWorkspace";
 import { formatScheduledTime, getPreferences } from "../settings/preferences";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card } from "../components/ui";
-import { availableFunds, FinanceHomePanel, RecentTransactions, type FinanceDestination } from "../finance/FinanceHomePanel";
+import { FinanceHomePanel, RecentTransactions, type FinanceDestination } from "../finance/FinanceHomePanel";
 import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
 import { billToday } from "../finance/billSchedule";
 import { LocalFinance } from "./LocalFinance";
@@ -48,14 +50,17 @@ function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (targ
     <LocalHeading eyebrow={day.toUpperCase()} title="Your day." description="Your day, at a glance." />
     <Card className="sample-prompt"><div><h2>Explore with sample data</h2><p className="text-muted">Add example tasks, appointments, notes and finances without replacing your records.</p>{sampleMessage && <p role="status">{sampleMessage}</p>}</div><Button disabled={Boolean(localLoadError())} onClick={() => { if (onSample()) setSampleMessage("Sample records added or already present. Existing records were kept."); }} variant="secondary">Load sample data</Button></Card>
     <section className="dashboard-summary">{[["✓", "Tasks today", tasks.length], ["◷", "Appointments today", appointments.length], ["↗", "Overdue tasks", overdue.length]].map(([icon, label, count]) => <Card className="dashboard-summary-card" key={label}><span className="dashboard-summary-icon">{icon}</span><div><span>{label}</span><strong>{count}</strong><small>Local workspace</small></div></Card>)}</section>
-    <FinanceHomePanel available={availableFunds(data.accounts, data.transactions)} income={income} expense={expenses}
-      accounts={data.accounts} transactions={data.transactions} onSection={onFinance} onFinance={() => navigate("Finance")} />
-    <div className="dashboard-content-grid"><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><Button onClick={() => navigate("Tasks")} variant="ghost">View all</Button></div>
+    <HomeWidgetLayout widgets={{
+      finance: (<FinanceHomePanel income={income} expense={expenses}
+      accounts={data.accounts} transactions={data.transactions} onSection={onFinance} onFinance={() => navigate("Finance")} />),
+      tasks: (<section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">A GOOD PLACE TO START</p><h2>Today’s tasks</h2></div><Button onClick={() => navigate("Tasks")} variant="ghost">View all</Button></div>
       {tasks.length ? <Card className="dashboard-task-list" padding="compact">{tasks.map((task) => <div className="dashboard-task-row" key={task.id}><span>○</span><div><strong>{task.title}</strong><span>{task.priority}</span></div></div>)}</Card> : <LocalEmpty>No tasks due today. Add one from Tasks.</LocalEmpty>}
-    </section><section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><Button onClick={() => navigate("Calendar")} variant="ghost">Calendar</Button></div>
+    </section>),
+      upcoming: (<section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><Button onClick={() => navigate("Calendar")} variant="ghost">Calendar</Button></div>
       {data.appointments.length ? <div className="dashboard-appointment-list">{[...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5).map((item) => <Card className="dashboard-appointment" padding="compact" key={item.id}><div className="dashboard-appointment-date"><strong>{item.date.slice(8)}</strong><span>{item.date.slice(5, 7)}</span></div><div><strong>{item.title}</strong><span>{dateLabel(item.date)} · {formatScheduledTime(item.date, item.start)} · {getPreferences().displayTimeZone}</span></div></Card>)}</div> : <LocalEmpty>No appointments yet.</LocalEmpty>}
-    </section></div>
-    <RecentTransactions entries={ledger} onOpen={() => onFinance("transactions")} />
+    </section>),
+      transactions: (<RecentTransactions entries={ledger} onOpen={() => onFinance("transactions")} />),
+    }} />
   </div>;
 }
 
@@ -78,7 +83,7 @@ function Settings({ act, data }: { act: (operation: () => void) => void; data: L
       })}>Download stored copy</Button>}
       <Button onClick={() => { if (window.confirm("Delete all local LifeOS test records?")) act(() => { replaceLocalData(emptyLocalData()); clearHistory(); }); }} variant="ghost">Reset local workspace</Button>
     </Card>
-    <PreferencesEditor />
+    <PreferencesEditor /><HomeWidgetSettings />
     <LocalCategorySettings data={data} />
   </div>;
 }

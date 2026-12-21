@@ -1,3 +1,4 @@
+import { HomeWidgetSettings } from "./HomeWidgetSettings";
 import { Card } from "../components/ui";
 import { useAuth } from "../auth/FirebaseAuthProvider";
 import { PreferencesEditor } from "./PreferencesEditor";
@@ -37,7 +38,7 @@ export function SettingsPage() {
       </Card>
     </section>
 
-    <PreferencesEditor />
+    <PreferencesEditor /><HomeWidgetSettings />
     <InstallLifeOS />
     {user && <ConnectedCategorySettings key={user.uid} userId={user.uid} />}
     {user && <BackupPanel key={user.uid} workspace="connected" scope={`connected:${user.uid}`}
