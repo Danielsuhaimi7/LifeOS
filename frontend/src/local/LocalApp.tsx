@@ -37,7 +37,7 @@ function route(): Section {
 }
 function financeRouteTarget(): LocalFinanceTarget | undefined {
   const [section, target] = window.location.hash.slice(1).toLowerCase().split("/");
-  const targets: LocalFinanceTarget[] = ["transactions", "bills", "loans", "savings", "net-worth", "reports", "income", "expense", "transfer"];
+  const targets: LocalFinanceTarget[] = ["transactions", "bills", "loans", "savings", "net-worth", "reports", "income", "expense", "transfer", "allocation"];
   return section === "finance" ? targets.find((item) => item === target) : undefined;
 }
 function navigate(section: Section) { window.location.hash = section === "Home" ? "" : section.toLowerCase(); }
@@ -143,7 +143,7 @@ function LocalAppContent({ data }: { data: LocalData }) {
   }
   function openTool(item: ToolDestination) {
     if (item.local === "finance") {
-      if (item.id === "expense" || item.id === "transactions" || item.id === "bills" || item.id === "loans" || item.id === "savings" || item.id === "net-worth" || item.id === "reports") openFinance(item.id);
+      if (item.id === "expense" || item.id === "allocation" || item.id === "transactions" || item.id === "bills" || item.id === "loans" || item.id === "savings" || item.id === "net-worth" || item.id === "reports") openFinance(item.id);
     } else {
       selectSection(item.local === "notes" ? "Notes" : item.local === "notifications" ? "Notifications" : "Settings");
     }

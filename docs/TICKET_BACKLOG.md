@@ -16,7 +16,7 @@ proposals and can be reprioritised.
 | LOS-045 | Notes & Checklists Redesign | Implemented, awaiting review |
 | LOS-046 | More Page Redesign | Implemented, awaiting review |
 | LOS-047 | Settings Redesign | Implemented, awaiting review |
-| LOS-048 | Money Allocation System | Partial, budget summary added |
+| LOS-048 | Money Allocation System | Implemented, awaiting review |
 | LOS-049 | iPhone Back Tap Quick Expense | Implemented, awaiting review |
 | LOS-050 | Account Registration & Management | Planned |
 
@@ -29,10 +29,12 @@ experience before implementing each ticket.
 - LOS-045 adds note type filters and local note search
 - LOS-046 keeps More focused on workspace and Finance tools
 - LOS-047 adds Settings section shortcuts
-- LOS-048 adds a connected monthly budget allocation summary, with a broader allocation system still pending
+- LOS-048 adds monthly allocation plans in Finance for planned income and named purposes
+- Allocation plans show recorded income, allocated amounts and remaining or overallocated money
+- Plans are stored in the current browser and do not sync or move money
 - LOS-049 exposes the expense form shortcut and documents iPhone Back Tap setup in QUICK_EXPENSE.md
 - LOS-050 remains planned
-- Build and 69 automated tests passed
+- Build and 72 automated tests passed
 - LOS-038 release remains paused
 
 This handoff is available to other chats once the branch is committed and shared.

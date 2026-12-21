@@ -9,6 +9,7 @@ import { dateInputValue, ensureUserProfile, timestampFromDateInput } from "../ta
 import { saveAccount, setAccountArchived, subscribeToAccounts, type AccountInput, type AccountType, type LifeAccount } from "./accountRepository";
 import { accountBalanceSen, createTransaction, deleteTransaction, subscribeToCategories, subscribeToTransactions, updateTransaction, type LifeCategory, type LifeTransaction, type TransactionInput, type TransactionKind } from "./transactionRepository";
 import { FinancePlanning } from "./FinancePlanning";
+import { MoneyAllocation } from "./MoneyAllocation";
 import { FinanceBills } from "./FinanceBills";
 import { FinanceLoans } from "./FinanceLoans";
 import { FinanceSavings } from "./FinanceSavings";
@@ -144,7 +145,7 @@ export function FinancePage() {
   const [pendingArchiveId, setPendingArchiveId] = useState<string | null>(null);
   const [pendingDeleteTransactionId, setPendingDeleteTransactionId] = useState<string | null>(null);
   useEffect(() => {
-    if (loading || transactionsPage || !["#bills", "#loans", "#savings", "#net-worth"].includes(location.hash)) return;
+    if (loading || transactionsPage || !["#bills", "#loans", "#savings", "#net-worth", "#allocation"].includes(location.hash)) return;
     const frame = window.requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
     return () => window.cancelAnimationFrame(frame);
   }, [loading, transactionsPage, location.hash]);
@@ -280,6 +281,7 @@ export function FinancePage() {
     {!loading && <FinanceSavings onError={handlePlanningError} />}
     {!loading && <FinanceAssets onError={handlePlanningError} />}
     {!loading && <FinancePlanning categories={categories} transactions={transactions} onError={handlePlanningError} />}
+    {!loading && user && <MoneyAllocation key={user.uid} scope={`connected:${user.uid}`} entries={ledgerEntries} />}
     <section className="finance-account-section"><div className="finance-section-heading"><div><p className="text-eyebrow">INCOME AND SPENDING</p><h2>Recent transactions</h2></div><NavLink className="button button--secondary" to="/finance/transactions">View transactions</NavLink></div>
       {loading ? <Card className="finance-empty"><p>Loading transactions…</p></Card> : recentTransactions.length === 0 ? <Card className="finance-empty finance-empty--compact"><p>Your transactions will appear here.</p>{activeAccounts.length > 0 && <Button onClick={() => openTransactionEditor()} variant="secondary">Record your first transaction</Button>}</Card> : <div className="finance-transaction-list">{recentTransactions.map((transaction) => {
         const category = transaction.categoryId ? categoryById.get(transaction.categoryId) : null;

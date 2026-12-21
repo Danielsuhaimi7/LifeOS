@@ -10,6 +10,7 @@ import { calculateNetWorth } from "../finance/netWorthModel";
 import { NetWorthSummary } from "../finance/NetWorthSummary";
 import { TransactionLedger } from "../finance/TransactionLedger";
 import type { FinanceDestination } from "../finance/FinanceHomePanel";
+import { MoneyAllocation } from "../finance/MoneyAllocation";
 import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
 import { FinancialReport } from "../finance/FinancialReport";
 import { LocalEditor, LocalEmpty, LocalHeading, LocalRow, RecordActions, amount, dateLabel, money, options, removeRecord, replaceRecord, type Action, type Field, type Values } from "./LocalControls";
@@ -18,7 +19,7 @@ import { updateLocalData } from "./localStore";
 import { archivedCategory, categorySuggestions, useCatalog } from "../categories/categoryCatalog";
 
 type Tab = "Accounts" | "Transactions" | "Bills" | "Loans" | "Savings" | "Assets" | "Reports";
-export type LocalFinanceTarget = FinanceDestination | LedgerKind | "transactions" | "loans" | "reports";
+export type LocalFinanceTarget = FinanceDestination | LedgerKind | "transactions" | "loans" | "reports" | "allocation";
 type EditorKind = "account" | "transaction" | "bill" | "billPayment" | "loan" | "repayment" | "goal" | "contribution" | "asset";
 const tabs: Tab[] = ["Accounts", "Transactions", "Bills", "Loans", "Savings", "Assets", "Reports"];
 const nameField: Field = { name: "name", label: "Name", required: true, maxLength: 80 };
@@ -37,6 +38,7 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
   const [editor, setEditor] = useState<{ kind: EditorKind; id: string; dueDate?: string } | null>(quickKind && data.accounts.some((item) => !item.archived) ? { kind: "transaction", id: "new" } : null);
   useEffect(() => {
     if (initialTarget === "net-worth") document.getElementById("net-worth")?.scrollIntoView();
+    if (initialTarget === "allocation") document.getElementById("allocation")?.scrollIntoView();
   }, [initialTarget]);
   const activeAccounts = data.accounts.filter((item) => !item.archived);
   const accountOptions = activeAccounts.map((item) => ({ value: item.id, label: item.name }));
@@ -211,6 +213,7 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
     }))} />}
     {tab !== "Transactions" && tab !== "Reports" && <h2>{tab}</h2>}
     {tab === "Transactions" && <TransactionLedger entries={ledger} canAdd={activeAccounts.length > 0} onAdd={(kind) => open("transaction", "new", kind)} onOpen={(entry) => open("transaction", entry.id)} />}
+    {tab === "Accounts" && <MoneyAllocation scope="local" entries={ledger} />}
     {tab === "Transactions" && !activeAccounts.length && <p className="account-privacy-note">Add an active account in Accounts before recording a transaction.</p>}
     {tab === "Assets" && <p className="account-privacy-note">Enter your own valuations for assets not already tracked in Accounts.</p>}
     <div className="preview-cards">
