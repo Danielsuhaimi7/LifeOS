@@ -10,7 +10,7 @@ proposals and can be reprioritised.
 | LOS-039 | Shared Mobile Design System | Implemented, awaiting review |
 | LOS-040 | Home Dashboard Redesign | Implemented, awaiting review |
 | LOS-041 | Navigation & Tools Hub | Implemented, awaiting review |
-| LOS-042 | Transactions Redesign | Planned |
+| LOS-042 | Transactions Redesign | Implemented, awaiting review |
 | LOS-043 | Tasks Redesign | Planned |
 | LOS-044 | Calendar Redesign | Planned |
 | LOS-045 | Notes & Checklists Redesign | Planned |
@@ -25,13 +25,14 @@ experience before implementing each ticket.
 
 ## Current handoff
 
-- LOS-041 is implemented on `feature/los-041-navigation-tools-hub` and awaits review
+- LOS-042 is implemented on `feature/los-042-transactions-redesign` and awaits review
+- Transactions now has month navigation and daily net totals
 - Mobile More opens the Tools Hub while Home, Tasks, Calendar and Finance stay in the bottom bar
 - The hub groups Notes, Notifications, Settings and Finance shortcuts
 - Finance shortcuts open Transactions, Bills, Loans, Savings, Net worth and Reports in both workspaces
 - The production build and 66 automated tests passed
 - LOS-040 added Home widget visibility, ordering and upcoming payments
-- LOS-042 Transactions Redesign is next after review
+- LOS-043 Tasks Redesign is next after review
 - LOS-038 release remains paused until explicitly approved
 
 This handoff is available in the repository once the branch is committed and

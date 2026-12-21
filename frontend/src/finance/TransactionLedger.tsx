@@ -2,7 +2,7 @@ import { formatDateKey, formatMoney } from "../settings/preferences";
 import { useMemo, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday } from "./billSchedule";
-import { summarizeTransactions, type LedgerEntry, type LedgerKind } from "./transactionSummary";
+import { dailyLedgerNet, shiftLedgerMonth, summarizeTransactions, type LedgerEntry, type LedgerKind } from "./transactionSummary";
 import { downloadTransactionsCsv } from "./transactionExport";
 
 export function financeMoney(sen: number) {
@@ -26,7 +26,11 @@ export function TransactionLedger({ entries, onAdd, onOpen, canAdd = true }: {
   return <section className="transaction-ledger" aria-label="Transactions">
     <header className="finance-heading"><div><p className="text-eyebrow">INCOME AND SPENDING</p><h1 className="heading-display">Transactions</h1><p className="text-body">Review your money in and out.</p></div><Button disabled={!canAdd} onClick={() => onAdd("expense")} variant="primary">＋ Add transaction</Button></header>
     <div className="ledger-filters">
-      <label className="task-field"><span>Month</span><input type="month" value={month} onChange={(event) => { if (event.target.value) setMonth(event.target.value); }} /></label>
+      <div className="ledger-month-picker">
+        <button type="button" aria-label="Previous month" onClick={() => setMonth((value) => shiftLedgerMonth(value, -1))}>‹</button>
+        <label className="task-field"><span>Month</span><input type="month" value={month} onChange={(event) => { if (event.target.value) setMonth(event.target.value); }} /></label>
+        <button type="button" aria-label="Next month" onClick={() => setMonth((value) => shiftLedgerMonth(value, 1))}>›</button>
+      </div>
       <label className="task-field"><span>Transaction type</span><select value={kind} onChange={(event) => setKind(event.target.value as "all" | LedgerKind)}>
         <option value="all">All transactions</option><option value="expense">Expenses</option><option value="income">Income</option><option value="transfer">Transfers</option>
       </select></label>
@@ -46,7 +50,7 @@ export function TransactionLedger({ entries, onAdd, onOpen, canAdd = true }: {
       <p className="finance-planning-empty">Monthly totals exclude transfers.</p>
     </Card>
     <div className="ledger-days">{summary.days.length ? summary.days.map(([date, items]) => <section key={date}>
-      <h2 className="ledger-day-heading">{formatDateKey(date)}</h2>
+      <h2 className="ledger-day-heading"><span>{formatDateKey(date)}</span><span className={dailyLedgerNet(items) < 0 ? "ledger-negative" : "ledger-positive"}>{financeMoney(dailyLedgerNet(items))}</span></h2>
       <Card className="ledger-day-card">{items.map((entry) => <button type="button" className="ledger-row ledger-row-open" key={entry.id} onClick={() => onOpen(entry)} aria-label={`Open transaction ${entry.memo || entry.category || entry.kind}`}>
         <span className={`transaction-kind-mark is-${entry.kind}`} aria-hidden="true">{entry.kind === "income" ? "↙" : entry.kind === "expense" ? "↗" : "⇄"}</span>
         <div className="finance-transaction-main"><strong>{entry.memo || entry.category || entry.kind}</strong><span>{[entry.category, entry.account].filter(Boolean).join(" · ")}</span></div>

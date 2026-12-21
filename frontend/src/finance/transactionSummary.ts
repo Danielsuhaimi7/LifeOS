@@ -3,6 +3,17 @@ export type LedgerEntry = {
   id: string; kind: LedgerKind; amountSen: number; date: string; category: string; account: string; destination?: string; memo: string; linked: boolean;
 };
 
+export function shiftLedgerMonth(month: string, offset: number) {
+  const [year, index] = month.split("-").map(Number);
+  if (!/^\d{4}-\d{2}$/.test(month) || index < 1 || index > 12 || !Number.isInteger(offset)) return month;
+  const date = new Date(Date.UTC(year, index - 1 + offset, 1));
+  return Number.isNaN(date.getTime()) ? month : date.toISOString().slice(0, 7);
+}
+
+export function dailyLedgerNet(entries: LedgerEntry[]) {
+  return entries.reduce((sum, entry) => sum + (entry.kind === "income" ? entry.amountSen : entry.kind === "expense" ? -entry.amountSen : 0), 0);
+}
+
 export function summarizeTransactions(entries: LedgerEntry[], month: string, kind: "all" | LedgerKind) {
   const monthly = entries.filter((entry) => entry.date.startsWith(month + "-"));
   const income = monthly.filter((entry) => entry.kind === "income").reduce((sum, entry) => sum + entry.amountSen, 0);
