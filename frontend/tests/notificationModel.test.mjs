@@ -27,3 +27,28 @@ test("retains read history and deduplicates repeated events", () => {
   assert.equal(next, read);
   assert.equal(next[0].readAt, "2027-01-02T01:00:00Z");
 });
+
+test("expiry tasks notify within three days and stop when completed", () => {
+  const tasks = [
+    { id: "near", title: "Passport", date: "2027-01-05", done: false, category: " Expiry " },
+    { id: "far", title: "Licence", date: "2027-01-06", done: false, category: "expiry" },
+    { id: "old", title: "Permit", date: "2027-01-01", done: false, category: "expiry" },
+    { id: "closed", title: "Card", date: "2027-01-02", done: true, category: "expiry" },
+    { id: "invalid", title: "Invalid", date: "", done: false, category: "expiry" },
+  ];
+  const events = notificationEvents({ ...sources, tasks, appointments: [], bills: [], loans: [] }, "2027-01-02");
+  assert.deepEqual(events.map(({ id, title }) => [id, title]), [
+    ["expiry:near:2027-01-05", "Expiry soon"], ["expiry:old:2027-01-01", "Expired"],
+  ]);
+});
+
+test("updates a due item's status without duplicating it or losing read state", () => {
+  const input = { tasks: [], appointments: [], bills: [], billPayments: [], loans: sources.loans };
+  const first = mergeInbox([], notificationEvents(input, "2027-01-02"), "first");
+  const read = [{ ...first[0], readAt: "read" }, first[0]];
+  const next = mergeInbox(read, notificationEvents(input, "2027-01-05"), "later");
+  assert.equal(next.length, 1);
+  assert.equal(next[0].title, "Loan payment overdue");
+  assert.equal(next[0].readAt, "read");
+  assert.equal(next[0].createdAt, "first");
+});

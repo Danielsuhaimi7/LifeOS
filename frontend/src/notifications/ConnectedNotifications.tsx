@@ -30,7 +30,7 @@ export function ConnectedNotifications({ userId, children }: { userId: string; c
     return () => stops.forEach((stop) => stop());
   }, [userId]);
   const sources = useMemo<NotificationSources | null>(() => ready ? {
-    tasks: failed.has("tasks") ? [] : tasks.map((item) => ({ id: item.id, title: item.title, date: dateInputValue(item.dueAt), done: item.status === "done" || item.status === "cancelled" })),
+    tasks: failed.has("tasks") ? [] : tasks.map((item) => ({ id: item.id, title: item.title, date: dateInputValue(item.dueAt), done: item.status === "done" || item.status === "cancelled", category: item.category })),
     appointments: failed.has("appointments") ? [] : appointments.map((item) => ({ id: item.id, title: item.title, date: dateInputValue(item.startAt) })),
     bills: failed.has("bills") || failed.has("payments") ? [] : bills, billPayments: payments, loans: failed.has("loans") ? [] : loans,
   } : null, [ready, failed, tasks, appointments, bills, payments, loans]);

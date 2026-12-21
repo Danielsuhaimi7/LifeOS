@@ -4,7 +4,7 @@ export type NotificationTarget = "tasks" | "calendar" | "finance";
 export type NotificationEvent = { id: string; title: string; detail: string; target: NotificationTarget; date: string };
 export type InboxItem = NotificationEvent & { createdAt: string; readAt: string | null };
 export type NotificationSources = {
-  tasks: { id: string; title: string; date: string; done: boolean }[];
+  tasks: { id: string; title: string; date: string; done: boolean; category?: string | null }[];
   appointments: { id: string; title: string; date: string }[];
   bills: { id: string; name: string; dueDate: string; frequency: BillFrequency; archived: boolean }[];
   billPayments: { billId: string; dueDate: string }[];
@@ -23,7 +23,12 @@ export function notificationEvents(sources: NotificationSources, today: string):
   }
   for (const task of sources.tasks) {
     const days = daysBetween(today, task.date);
-    if (!task.done && days <= 0) add("task", task.id, task.date, days < 0 ? "Task overdue" : "Task due today", task.title, "tasks");
+    if (task.done) continue;
+    if (task.category?.trim().toLowerCase() === "expiry") {
+      if (days <= 3) add("expiry", task.id, task.date, days < 0 ? "Expired" : days === 0 ? "Expires today" : "Expiry soon", task.title, "tasks");
+    } else if (days <= 0) {
+      add("task", task.id, task.date, days < 0 ? "Task overdue" : "Task due today", task.title, "tasks");
+    }
   }
   for (const appointment of sources.appointments) {
     if (appointment.date === today) add("appointment", appointment.id, appointment.date, "Appointment today", appointment.title, "calendar");
@@ -45,10 +50,23 @@ export function notificationEvents(sources: NotificationSources, today: string):
 }
 
 export function mergeInbox(history: InboxItem[], events: NotificationEvent[], now: string): InboxItem[] {
-  const known = new Set(history.map((item) => item.id));
+  const incoming = new Map<string, NotificationEvent>();
+  for (const event of events) if (!incoming.has(event.id)) incoming.set(event.id, event);
+  const known = new Set<string>();
+  let changed = false;
+  const existing = history.filter((item) => {
+    if (known.has(item.id)) { changed = true; return false; }
+    known.add(item.id);
+    return true;
+  }).map((item) => {
+    const event = incoming.get(item.id);
+    if (!event || (item.title === event.title && item.detail === event.detail && item.target === event.target && item.date === event.date)) return item;
+    changed = true;
+    return { ...item, ...event };
+  });
   const added: InboxItem[] = [];
-  for (const event of events) {
+  for (const event of incoming.values()) {
     if (!known.has(event.id)) { known.add(event.id); added.push({ ...event, createdAt: now, readAt: null }); }
   }
-  return added.length ? [...added, ...history] : history;
+  return added.length || changed ? [...added, ...existing] : history;
 }

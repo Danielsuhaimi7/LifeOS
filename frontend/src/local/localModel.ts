@@ -4,7 +4,7 @@ import { validateLoan, type LoanInput } from "../finance/loanModel.ts";
 import { validateSavingsGoal, type SavingsGoalInput } from "../finance/savingsModel.ts";
 import { type AssetInput } from "../finance/assetModel.ts";
 
-export type LocalTask = { id: string; title: string; description: string; dueDate: string; priority: "low" | "normal" | "high"; done: boolean; repeat: "none" | "daily" | "weekly" | "monthly"; anchor: string; index: number };
+export type LocalTask = { id: string; title: string; description: string; category?: string; dueDate: string; priority: "low" | "normal" | "high"; done: boolean; repeat: "none" | "daily" | "weekly" | "monthly"; anchor: string; index: number };
 export type LocalAppointment = { id: string; title: string; date: string; start: string; end: string; location: string; details: string };
 export type LocalNote = { id: string; title: string; body: string; kind: "plain" | "checklist"; folder: string };
 export type LocalAccount = { id: string; name: string; type: "cash" | "bank" | "investment" | "creditCard" | "other"; openingBalanceSen: number; archived: boolean };

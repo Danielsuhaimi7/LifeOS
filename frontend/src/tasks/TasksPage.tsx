@@ -215,7 +215,8 @@ export function TaskEditor({
           </label>
           <label className="task-field">
             <span>Category</span>
-            <input maxLength={60} onChange={(event) => update("category", event.target.value)} placeholder="e.g. Personal, Work" value={form.category} />
+            <input maxLength={60} onChange={(event) => update("category", event.target.value)} placeholder="e.g. Personal, Work, Expiry" value={form.category} />
+            <small>Use Expiry to get an in-app reminder up to three days before the due date</small>
           </label>
           {initialTask && (
             <label className="task-field">

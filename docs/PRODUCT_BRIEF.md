@@ -36,3 +36,14 @@ and loan payments due within three days or overdue. Read state and history
 are stored in the current browser. LifeOS checks these items while open.
 Background delivery remains subject to the later reminder tickets.
 
+## Reminder processing
+
+LOS-031 processes reminders in-app while LifeOS is open. Tasks notify on their
+due date or when overdue, appointments on their date, and bills and loan
+payments up to three days before they are due or when overdue. A task with the
+category Expiry uses its due date as the expiry date and follows the same
+three-day window. Completed tasks and paid or archived finance items are
+excluded. Each source and due date identifies one inbox entry, with read state
+preserved as its status changes. History remains in the current browser.
+Closed-app delivery is unavailable under the current approach.
+

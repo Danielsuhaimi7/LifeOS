@@ -9,6 +9,7 @@ export type ProductivitySection = "Tasks" | "Calendar" | "Notes";
 const taskFields: Field[] = [
   { name: "title", label: "Task", required: true, maxLength: 160 },
   { name: "description", label: "Description", type: "textarea", maxLength: 4000 },
+  { name: "category", label: "Category (use Expiry for an expiry reminder)", maxLength: 60 },
   { name: "dueDate", label: "Due date", type: "date", required: true },
   { name: "priority", label: "Priority", type: "select", options: options(["normal", "low", "high"]) },
   { name: "repeat", label: "Repeats", type: "select", options: options(["none", "daily", "weekly", "monthly"]) },
@@ -46,7 +47,7 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
       if (!validBillDate(values.dueDate)) throw new Error("Choose a valid due date.");
       const repeat = values.repeat as LocalTask["repeat"];
       const sameSchedule = task && task.dueDate === values.dueDate && task.repeat === repeat;
-      const item: LocalTask = { id, title: title(values.title), description: values.description.trim(), dueDate: values.dueDate, priority: values.priority as LocalTask["priority"], repeat, done: task?.done ?? false, anchor: sameSchedule ? task.anchor : values.dueDate, index: sameSchedule ? task.index : 0 };
+      const item: LocalTask = { id, title: title(values.title), description: (values.description ?? "").trim(), category: (values.category ?? "").trim(), dueDate: values.dueDate, priority: values.priority as LocalTask["priority"], repeat, done: task?.done ?? false, anchor: sameSchedule ? task.anchor : values.dueDate, index: sameSchedule ? task.index : 0 };
       updateLocalData((draft) => replaceRecord(draft.tasks, item));
     } else if (section === "Calendar") {
       if (!validBillDate(values.date) || values.end <= values.start) throw new Error("Choose a valid date and an end time after the start.");

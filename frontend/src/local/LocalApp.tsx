@@ -101,7 +101,7 @@ function Settings({ act }: { act: (operation: () => void) => void }) {
 export function LocalApp() {
   const data = useLocalData();
   const sources = useMemo<NotificationSources>(() => ({
-    tasks: data.tasks.map((item) => ({ id: item.id, title: item.title, date: item.dueDate, done: item.done })),
+    tasks: data.tasks.map((item) => ({ id: item.id, title: item.title, date: item.dueDate, done: item.done, category: item.category })),
     appointments: data.appointments.map((item) => ({ id: item.id, title: item.title, date: item.date })),
     bills: data.bills, billPayments: data.billPayments, loans: data.loans,
   }), [data]);
