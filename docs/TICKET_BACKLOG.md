@@ -11,7 +11,7 @@ proposals and can be reprioritised.
 | LOS-040 | Home Dashboard Redesign | Implemented, awaiting review |
 | LOS-041 | Navigation & Tools Hub | Implemented, awaiting review |
 | LOS-042 | Transactions Redesign | Implemented, awaiting review |
-| LOS-043 | Tasks Redesign | Planned |
+| LOS-043 | Tasks Redesign | Implemented, awaiting review |
 | LOS-044 | Calendar Redesign | Planned |
 | LOS-045 | Notes & Checklists Redesign | Planned |
 | LOS-046 | More Page Redesign | Planned |
@@ -24,6 +24,9 @@ Existing features overlap some redesign proposals. Review the current
 experience before implementing each ticket.
 
 ## Current handoff
+
+- LOS-043 adds consistent Today, Upcoming, Overdue and Completed task views across workspaces
+- LOS-044 Calendar Redesign is next after review
 
 - LOS-042 is implemented on `feature/los-042-transactions-redesign` and awaits review
 - Transactions now has month navigation and daily net totals

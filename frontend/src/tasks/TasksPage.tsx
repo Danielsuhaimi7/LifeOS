@@ -1,4 +1,4 @@
-import { compareCompletion } from "./taskOrdering";
+import { compareCompletion, matchesTaskView, taskViews, type TaskView } from "./taskOrdering";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { FirebaseError } from "firebase/app";
 import { Button, Card } from "../components/ui";
@@ -24,7 +24,7 @@ import {
   type TaskStatus,
 } from "./taskRepository";
 
-type TaskFilter = "all" | "today" | "upcoming" | "overdue" | "completed";
+type TaskFilter = TaskView;
 type TaskFormState = {
   title: string;
   description: string;
@@ -51,13 +51,7 @@ const emptyForm: TaskFormState = {
   repeatEndDate: "",
 };
 
-const filters: { id: TaskFilter; label: string }[] = [
-  { id: "all", label: "All tasks" },
-  { id: "today", label: "Today" },
-  { id: "upcoming", label: "Upcoming" },
-  { id: "overdue", label: "Overdue" },
-  { id: "completed", label: "Completed" },
-];
+const filters = taskViews;
 
 function errorMessage(error: unknown): string {
   if (error instanceof FirebaseError && error.code === "permission-denied") {
@@ -369,11 +363,7 @@ export function TasksPage() {
       .filter((task) => {
         const dueKey = task.dueAt ? dateInputValue(task.dueAt) : "";
         const isClosed = task.status === "done" || task.status === "cancelled";
-        const matchesFilter = filter === "all" ||
-          (filter === "today" && !isClosed && dueKey === today) ||
-          (filter === "upcoming" && !isClosed && dueKey > today) ||
-          (filter === "overdue" && !isClosed && dueKey !== "" && dueKey < today) ||
-          (filter === "completed" && isClosed);
+        const matchesFilter = matchesTaskView(filter, isClosed, dueKey, today);
         const searchable = [task.title, task.description ?? "", task.category ?? ""].join(" ").toLocaleLowerCase();
         return matchesFilter && (!normalizedSearch || searchable.includes(normalizedSearch));
       })

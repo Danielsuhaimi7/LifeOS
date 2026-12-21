@@ -1,7 +1,7 @@
 import { moveChecklistItem } from "../components/checklistOrder";
 import { ChecklistItemRow } from "../components/ChecklistItemRow";
 import { NoteActions } from "../components/NoteActions";
-import { compareCompletion } from "../tasks/taskOrdering";
+import { compareCompletion, matchesTaskView, taskViews, type TaskView } from "../tasks/taskOrdering";
 import { useEffect, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday, validBillDate } from "../finance/billSchedule";
@@ -42,7 +42,7 @@ function title(value: string) {
 export function LocalProductivity({ section, data, act }: { section: ProductivitySection; data: LocalData; act: Action }) {
   const catalog = useCatalog("local");
   const [editing, setEditing] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "open" | "done">("all");
+  const [filter, setFilter] = useState<TaskView>("all");
   useEffect(() => {
     if (section === "Notes" && editing) {
       const editor = document.getElementById("local-note-editor");
@@ -96,15 +96,15 @@ export function LocalProductivity({ section, data, act }: { section: Productivit
     <LocalHeading eyebrow="YOUR PERSONAL SPACE" title={section} description={section === "Tasks" ? "Organize tasks and recurring commitments." : section === "Calendar" ? "Plan appointments and see your schedule." : "Keep notes and checklists together."}
       action={<Button onClick={() => setEditing("new")} variant="primary">＋ Add {singular}</Button>} />
     {editing && <div id={section === "Notes" ? "local-note-editor" : undefined}><LocalEditor key={editing} title={`${editing === "new" ? "Add" : "Edit"} ${singular}`} fields={section === "Tasks" ? taskFields.map((field) => field.name === "category" ? { ...field, suggestions: categorySuggestions(catalog, "task") } : field) : section === "Calendar" ? appointmentFields : noteFields} initial={initial} onSave={save} onCancel={() => setEditing(null)} /></div>}
-    {section === "Tasks" && <div className="finance-category-actions">{(["all", "open", "done"] as const).map((item) => <Button key={item} onClick={() => setFilter(item)} variant={filter === item ? "secondary" : "ghost"}>{item === "done" ? "Completed" : item === "open" ? "Open" : "All"}</Button>)}</div>}
+    {section === "Tasks" && <div className="finance-category-actions">{taskViews.map((item) => <Button key={item.id} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)} variant={filter === item.id ? "secondary" : "ghost"}>{item.label}</Button>)}</div>}
     <div className="preview-cards">
-      {section === "Tasks" && (data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).sort((a, b) => compareCompletion(a.done, b.done) || a.dueDate.localeCompare(b.dueDate)).map((item) =>
+      {section === "Tasks" && (data.tasks.filter((item) => matchesTaskView(filter, item.done, item.dueDate, today)).sort((a, b) => compareCompletion(a.done, b.done) || a.dueDate.localeCompare(b.dueDate)).map((item) =>
         <LocalRow key={item.id} className={item.done ? "local-task-complete" : ""} title={item.title} detail={`${dateLabel(item.dueDate)} · ${item.priority} · ${item.done ? "Completed" : "Open"}${item.repeat !== "none" ? ` · ${item.repeat}` : ""}`}>
           {!item.done && <Button onClick={() => act(() => updateLocalData((draft) => completeLocalTask(draft, item.id, localId())))} className="task-action-complete" variant="secondary">Complete</Button>}
           {item.done && item.repeat === "none" && <Button onClick={() => act(() => updateLocalData((draft) => { const found = draft.tasks.find((entry) => entry.id === item.id); if (found) found.done = false; }))} className="task-action-reopen" variant="secondary">Reopen</Button>}
           <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.tasks, item.id)))} />
         </LocalRow>))}
-      {section === "Tasks" && !data.tasks.filter((item) => filter === "all" || (filter === "done") === item.done).length && <LocalEmpty>No tasks in this view yet.</LocalEmpty>}
+      {section === "Tasks" && !data.tasks.filter((item) => matchesTaskView(filter, item.done, item.dueDate, today)).length && <LocalEmpty>No tasks in this view yet.</LocalEmpty>}
       {section === "Calendar" && (data.appointments.length ? [...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((item) =>
         <LocalRow key={item.id} title={item.title} detail={`${dateLabel(item.date)} · ${formatScheduledTime(item.date, item.start)} – ${formatScheduledTime(item.date, item.end)} · ${getPreferences().displayTimeZone}${item.location ? ` · ${item.location}` : ""}`}>
           <RecordActions onEdit={() => setEditing(item.id)} onDelete={() => act(() => updateLocalData((draft) => removeRecord(draft.appointments, item.id)))} />
