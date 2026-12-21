@@ -81,3 +81,10 @@ needs verification against the configured Firebase project.
 Browser preferences and category lists can be restored optionally. Notification
 history is excluded. Backups contain personal data and should be kept privately.
 
+## iPhone installation
+
+LOS-036 adds standalone web app metadata, Home Screen icons, safe-area
+layouts and installation instructions in connected Settings. See
+[iPhone installation](IPHONE_INSTALLATION.md) for the hosting prerequisite
+and Safari steps.
+

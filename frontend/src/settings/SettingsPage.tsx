@@ -5,6 +5,7 @@ import { ConnectedCategorySettings } from "../categories/ConnectedCategorySettin
 import { BackupPanel } from "../backup/BackupPanel";
 import { exportConnected, mergeConnected } from "../backup/connectedBackup";
 import { validateConnectedData } from "../backup/backupModel";
+import { InstallLifeOS } from "./InstallLifeOS";
 
 function providerLabel(providerId: string) {
   if (providerId === "google.com") return "Google";
@@ -37,6 +38,7 @@ export function SettingsPage() {
     </section>
 
     <PreferencesEditor />
+    <InstallLifeOS />
     {user && <ConnectedCategorySettings key={user.uid} userId={user.uid} />}
     {user && <BackupPanel key={user.uid} workspace="connected" scope={`connected:${user.uid}`}
       getData={() => exportConnected(user.uid)} restore={async (backup) => {

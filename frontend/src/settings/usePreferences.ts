@@ -9,7 +9,9 @@ export function usePreferenceTheme() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
-      document.documentElement.dataset.theme = preferences.theme === "system" ? (media.matches ? "dark" : "light") : preferences.theme;
+      const theme = preferences.theme === "system" ? (media.matches ? "dark" : "light") : preferences.theme;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#17211c" : "#f7f8f5");
     };
     apply();
     media.addEventListener("change", apply);
