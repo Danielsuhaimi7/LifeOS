@@ -1,5 +1,7 @@
 import { MobileNavIcon } from "../components/MobileNavIcon";
 import { HomeWidgetLayout } from "../dashboard/HomeWidgetLayout";
+import { HomePayments } from "../dashboard/HomePayments";
+import { upcomingHomePayments } from "../dashboard/homePaymentModel";
 import { HomeWidgetSettings } from "../settings/HomeWidgetSettings";
 import { LocalCalendar } from "./LocalCalendar";
 import { addSampleWorkspace } from "./sampleWorkspace";
@@ -37,6 +39,10 @@ function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (targ
   const today = billToday();
   const tasks = data.tasks.filter((item) => !item.done && item.dueDate === today);
   const appointments = data.appointments.filter((item) => item.date === today);
+  const weekEnd = new Date(`${today}T00:00:00Z`);
+  weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
+  const upcoming = data.appointments.filter((item) => item.date >= today && item.date < weekEnd.toISOString().slice(0, 10))
+    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   const overdue = data.tasks.filter((item) => !item.done && item.dueDate < today);
   const month = today.slice(0, 7);
   const income = data.transactions.filter((item) => item.kind === "income" && item.date.startsWith(month)).reduce((sum, item) => sum + item.amountSen, 0);
@@ -49,6 +55,7 @@ function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (targ
   const day = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   return <div className="dashboard-page">
     <LocalHeading eyebrow={day.toUpperCase()} title="Your day." description="Your day, at a glance." />
+    <div className="dashboard-local-customise"><Button variant="ghost" onClick={() => navigate("Settings")}>Customize Home</Button></div>
     <Card className="sample-prompt"><div><h2>Explore with sample data</h2><p className="text-muted">Add example tasks, appointments, notes and finances without replacing your records.</p>{sampleMessage && <p role="status">{sampleMessage}</p>}</div><Button disabled={Boolean(localLoadError())} onClick={() => { if (onSample()) setSampleMessage("Sample records added or already present. Existing records were kept."); }} variant="secondary">Load sample data</Button></Card>
     <section className="dashboard-summary">{[["✓", "Tasks today", tasks.length], ["◷", "Appointments today", appointments.length], ["↗", "Overdue tasks", overdue.length]].map(([icon, label, count]) => <Card className="dashboard-summary-card" key={label}><span className="dashboard-summary-icon">{icon}</span><div><span>{label}</span><strong>{count}</strong><small>Local workspace</small></div></Card>)}</section>
     <HomeWidgetLayout widgets={{
@@ -58,8 +65,9 @@ function Home({ data, onFinance, onSample }: { data: LocalData; onFinance: (targ
       {tasks.length ? <Card className="dashboard-task-list" padding="compact">{tasks.map((task) => <div className="dashboard-task-row" key={task.id}><span>○</span><div><strong>{task.title}</strong><span>{task.priority}</span></div></div>)}</Card> : <LocalEmpty>No tasks due today. Add one from Tasks.</LocalEmpty>}
     </section>),
       upcoming: (<section className="dashboard-section"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><Button onClick={() => navigate("Calendar")} variant="ghost">Calendar</Button></div>
-      {data.appointments.length ? <div className="dashboard-appointment-list">{[...data.appointments].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 5).map((item) => <Card className="dashboard-appointment" padding="compact" key={item.id}><div className="dashboard-appointment-date"><strong>{item.date.slice(8)}</strong><span>{item.date.slice(5, 7)}</span></div><div><strong>{item.title}</strong><span>{dateLabel(item.date)} · {formatScheduledTime(item.date, item.start)} · {getPreferences().displayTimeZone}</span></div></Card>)}</div> : <LocalEmpty>No appointments yet.</LocalEmpty>}
+      {upcoming.length ? <div className="dashboard-appointment-list">{upcoming.slice(0, 5).map((item) => <Card className="dashboard-appointment" padding="compact" key={item.id}><div className="dashboard-appointment-date"><strong>{item.date.slice(8)}</strong><span>{item.date.slice(5, 7)}</span></div><div><strong>{item.title}</strong><span>{dateLabel(item.date)} · {formatScheduledTime(item.date, item.start)} · {getPreferences().displayTimeZone}</span></div></Card>)}</div> : <LocalEmpty>No appointments in the next 7 days.</LocalEmpty>}
     </section>),
+      commitments: (<HomePayments items={upcomingHomePayments(data.bills, data.billPayments, data.loans, today)} onOpen={() => navigate("Finance")} />),
       transactions: (<RecentTransactions entries={ledger} onOpen={() => onFinance("transactions")} />),
     }} />
   </div>;

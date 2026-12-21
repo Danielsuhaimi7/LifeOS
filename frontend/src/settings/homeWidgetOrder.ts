@@ -1,8 +1,12 @@
-export const homeWidgets = ["finance", "tasks", "upcoming", "transactions"] as const;
+export const homeWidgets = ["finance", "tasks", "upcoming", "commitments", "transactions"] as const;
 export type HomeWidget = typeof homeWidgets[number];
 export const homeWidgetLabels: Record<HomeWidget, string> = {
-  finance: "Finance", tasks: "Today's tasks", upcoming: "Coming up", transactions: "Recent transactions",
+  finance: "Finance", tasks: "Today's tasks", upcoming: "Coming up", commitments: "Upcoming payments", transactions: "Recent transactions",
 };
+
+export function parseHiddenHomeWidgets(value: unknown): HomeWidget[] {
+  return Array.isArray(value) ? homeWidgets.filter((widget) => value.includes(widget)) : [];
+}
 
 export function parseHomeWidgetOrder(value: unknown): HomeWidget[] {
   const result: HomeWidget[] = [];

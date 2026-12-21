@@ -1,4 +1,4 @@
-import { homeWidgets, parseHomeWidgetOrder, type HomeWidget } from "./homeWidgetOrder.ts";
+import { homeWidgets, parseHiddenHomeWidgets, parseHomeWidgetOrder, type HomeWidget } from "./homeWidgetOrder.ts";
 export const timeZones = ["Asia/Kuala_Lumpur", "Asia/Singapore", "Asia/Tokyo", "Europe/London", "America/New_York", "UTC"] as const;
 export type Preferences = {
   theme: "light" | "dark" | "system";
@@ -7,10 +7,11 @@ export type Preferences = {
   displayTimeZone: typeof timeZones[number];
   weekStart: "sunday" | "monday";
   homeWidgetOrder: HomeWidget[];
+  homeHiddenWidgets: HomeWidget[];
 };
 export const defaultPreferences: Preferences = {
   theme: "light", dateFormat: "DMY", currencyDisplay: "symbol",
-  displayTimeZone: "Asia/Kuala_Lumpur", weekStart: "sunday", homeWidgetOrder: [...homeWidgets],
+  displayTimeZone: "Asia/Kuala_Lumpur", weekStart: "sunday", homeWidgetOrder: [...homeWidgets], homeHiddenWidgets: [],
 };
 export function parsePreferences(value: unknown): Preferences {
   if (!value || typeof value !== "object") return { ...defaultPreferences };
@@ -22,6 +23,7 @@ export function parsePreferences(value: unknown): Preferences {
     displayTimeZone: timeZones.find((zone) => zone === input.displayTimeZone) ?? defaultPreferences.displayTimeZone,
     weekStart: input.weekStart === "monday" ? "monday" : "sunday",
     homeWidgetOrder: parseHomeWidgetOrder(input.homeWidgetOrder),
+    homeHiddenWidgets: parseHiddenHomeWidgets(input.homeHiddenWidgets),
   };
 }
 export function formatDateKey(value: string, preferences: Preferences = getPreferences()) {

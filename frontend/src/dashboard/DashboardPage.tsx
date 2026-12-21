@@ -1,4 +1,5 @@
 import { HomeWidgetLayout } from "./HomeWidgetLayout";
+import { ConnectedHomePayments } from "./HomePayments";
 import { useEffect, useMemo, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { Timestamp } from "firebase/firestore";
@@ -126,7 +127,7 @@ export function DashboardPage() {
 
   const displayName = user?.displayName?.trim().split(/\s+/)[0];
   return <div className="dashboard-page">
-    <header className="dashboard-heading"><div><p className="text-eyebrow">{dayLabel(today).toUpperCase()}</p><h1 className="heading-display">{greeting()}{displayName ? `, ${displayName}` : ""}.</h1><p className="text-body">Your day, at a glance.</p></div></header>
+    <header className="dashboard-heading"><div><p className="text-eyebrow">{dayLabel(today).toUpperCase()}</p><h1 className="heading-display">{greeting()}{displayName ? `, ${displayName}` : ""}.</h1><p className="text-body">Your day, at a glance.</p></div><NavLink className="dashboard-customise" to="/settings">Customize Home</NavLink></header>
     {error && <p className="tasks-error" role="alert">{error}</p>}
     {undoTask && <div className="task-undo" role="status"><span>Task completed</span><Button onClick={() => void undoCompletion()} variant="ghost">Undo</Button></div>}
     <section className="dashboard-summary" aria-label="Today's summary">
@@ -145,6 +146,7 @@ export function DashboardPage() {
       upcoming: (<section className="dashboard-section" aria-label="Upcoming appointments"><div className="dashboard-section-heading"><div><p className="text-eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Coming up</h2></div><NavLink to="/calendar">Calendar</NavLink></div>
         {loading ? <Card className="dashboard-empty"><p>Loading your appointments…</p></Card> : upcomingAppointments.length === 0 ? <Card className="dashboard-empty"><span aria-hidden="true">◷</span><h3>Your week is open</h3><p>Appointments you add will appear here.</p><NavLink className="button button--secondary" to="/calendar">Open calendar</NavLink></Card> : <div className="dashboard-appointment-list">{upcomingAppointments.slice(0, 5).map((item) => { const day = dateInputValue(item.startAt); return <Card className="dashboard-appointment" key={item.id} padding="compact"><div className="dashboard-appointment-date"><strong>{day.slice(8, 10)}</strong><span>{new Intl.DateTimeFormat("en-MY", { timeZone: zone, month: "short" }).format(item.startAt.toDate())}</span></div><div><strong>{item.title}</strong><span>{day === today ? "Today" : dayLabel(day).split(",")[0]} · {item.allDay ? "All day" : timeLabel(item.startAt)}</span>{item.location && <small>{item.location}</small>}</div></Card>; })}<NavLink className="dashboard-more-link" to="/calendar">View calendar</NavLink></div>}
       </section>),
+      commitments: (user && <ConnectedHomePayments userId={user.uid} onOpen={() => navigate("/finance")} />),
       transactions: (!financeLoading && !financeUnavailable && <RecentTransactions entries={ledger} onOpen={() => navigate("/finance/transactions")} />),
     }} />
 
