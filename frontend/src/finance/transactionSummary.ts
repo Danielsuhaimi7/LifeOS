@@ -1,6 +1,6 @@
 export type LedgerKind = "income" | "expense" | "transfer";
 export type LedgerEntry = {
-  id: string; kind: LedgerKind; amountSen: number; date: string; category: string; account: string; memo: string; linked: boolean;
+  id: string; kind: LedgerKind; amountSen: number; date: string; category: string; account: string; destination?: string; memo: string; linked: boolean;
 };
 
 export function summarizeTransactions(entries: LedgerEntry[], month: string, kind: "all" | LedgerKind) {

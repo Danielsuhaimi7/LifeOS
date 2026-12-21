@@ -167,7 +167,7 @@ export function LocalFinance({ data, act, initialTarget }: { data: LocalData; ac
   const kind = ({ Accounts: "account", Transactions: "transaction", Bills: "bill", Loans: "loan", Savings: "goal", Assets: "asset", Reports: null } as const)[tab];
   const ledger: LedgerEntry[] = data.transactions.map((item) => ({
     id: item.id, kind: item.kind, amountSen: item.amountSen, date: item.date, category: item.category || (item.kind === "transfer" ? "Transfer" : "Uncategorized"),
-    account: accountName(item.accountId), memo: item.memo, linked: Boolean(item.linked),
+    account: accountName(item.accountId), destination: item.toAccountId ? accountName(item.toAccountId) : "", memo: item.memo, linked: Boolean(item.linked),
   }));
   return <div className="finance-page">
     {tab !== "Transactions" && tab !== "Reports" && <LocalHeading eyebrow="A CLEAR VIEW OF YOUR MONEY" title="Finance" description="Track accounts, transactions and financial plans."

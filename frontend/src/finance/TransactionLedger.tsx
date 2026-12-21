@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Button, Card } from "../components/ui";
 import { billToday } from "./billSchedule";
 import { summarizeTransactions, type LedgerEntry, type LedgerKind } from "./transactionSummary";
+import { downloadTransactionsCsv } from "./transactionExport";
 
 export function financeMoney(sen: number) {
   return new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(sen / 100);
@@ -28,6 +29,10 @@ export function TransactionLedger({ entries, onAdd, actions, canAdd = true }: {
       <label className="task-field"><span>Transaction type</span><select value={kind} onChange={(event) => setKind(event.target.value as "all" | LedgerKind)}>
         <option value="all">All transactions</option><option value="expense">Expenses</option><option value="income">Income</option><option value="transfer">Transfers</option>
       </select></label>
+    </div>
+    <div className="finance-category-actions export-actions" aria-label="Transaction exports">
+      <Button disabled={!summary.days.length} onClick={() => downloadTransactionsCsv(summary.days.flatMap(([, items]) => items), `lifeos-transactions-${month}.csv`)} variant="secondary">Export view CSV</Button>
+      <Button disabled={!entries.length} onClick={() => downloadTransactionsCsv([...entries].sort((a, b) => b.date.localeCompare(a.date)), "lifeos-transactions-all.csv")} variant="ghost">Export all CSV</Button>
     </div>
     <Card className="ledger-overview"><div className="ledger-chart-area">
       <div><p className="text-eyebrow">MONTHLY OVERVIEW</p><h2>Spending breakdown</h2>

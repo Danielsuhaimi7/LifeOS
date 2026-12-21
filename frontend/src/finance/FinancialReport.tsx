@@ -13,9 +13,19 @@ export function FinancialReport({ transactions, repayments }: { transactions: Re
     setPreset(next);
     if (next !== "custom") setRange(reportRange(today, next));
   }
+  function printReport() {
+    const body = document.body;
+    const cleanup = () => body.classList.remove("printing-financial-report");
+    body.classList.add("printing-financial-report");
+    window.addEventListener("afterprint", cleanup, { once: true });
+    try { window.print(); }
+    catch (error) { cleanup(); window.removeEventListener("afterprint", cleanup); throw error; }
+  }
   const maxTrend = Math.max(1, ...(report?.trends.flatMap((item) => [item.income, item.expense]) ?? []));
   return <section className="financial-report" aria-label="Financial reports">
-    <header className="finance-heading"><div><p className="text-eyebrow">FINANCIAL INSIGHTS</p><h1 className="heading-display">Financial reports</h1><p className="text-body">Review income, spending and loan repayments.</p></div></header>
+    <header className="finance-heading"><div><p className="text-eyebrow">FINANCIAL INSIGHTS</p><h1 className="heading-display">Financial reports</h1><p className="text-body">Review income, spending and loan repayments.</p></div>
+      <div className="export-actions"><Button disabled={!report} onClick={printReport} variant="secondary">Print / Save PDF</Button></div>
+    </header>
     <div className="finance-category-actions" aria-label="Report period">{([["month", "This month"], ["quarter", "Last 3 months"], ["year", "This year"], ["custom", "Custom"]] as const).map(([key, label]) =>
       <Button key={key} aria-pressed={preset === key} onClick={() => choose(key)} variant={preset === key ? "secondary" : "ghost"}>{label}</Button>)}</div>
     {preset === "custom" && <div className="ledger-filters">

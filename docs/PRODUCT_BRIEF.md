@@ -22,3 +22,10 @@ expenses, net cash flow, category breakdowns, monthly trends and recorded loan
 repayment details. Transfers are excluded from cash flow. Repayments appear
 in expense totals when recorded and are also shown separately for reference.
 
+## Exports
+
+LOS-028 lets users download transactions as CSV from Finance. The current view
+respects the selected month and transaction type, and an all-transactions
+option exports the full list. Financial Reports includes a print layout for
+printing or choosing Save as PDF in the browser print dialog.
+

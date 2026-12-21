@@ -75,3 +75,21 @@
   .report-totals { grid-template-columns: 1fr; }
   .report-trend { grid-template-columns: 1fr; gap: 0.35rem; }
 }
+@media print {
+  @page { size: A4; margin: 16mm; }
+  body.printing-financial-report { background: white; color: #17221c; }
+  body.printing-financial-report .app-shell { display: block; min-height: 0; }
+  body.printing-financial-report .app-shell > :not(.content),
+  body.printing-financial-report .content > :not(.page-content),
+  body.printing-financial-report .page-content > :not(.finance-page),
+  body.printing-financial-report .finance-page > :not(.financial-report),
+  body.printing-financial-report .financial-report .export-actions,
+  body.printing-financial-report .financial-report > .finance-category-actions,
+  body.printing-financial-report .financial-report > .ledger-filters { display: none !important; }
+  body.printing-financial-report .content,
+  body.printing-financial-report .page-content,
+  body.printing-financial-report .finance-page { display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
+  body.printing-financial-report .financial-report { display: block; margin: 0; }
+  body.printing-financial-report .financial-report .card { break-inside: avoid; box-shadow: none; background: white; border: 1px solid #cbd3ce; margin: 0 0 0.75rem; padding: 0.75rem; }
+  body.printing-financial-report .financial-report .report-bar i { print-color-adjust: exact; }
+}

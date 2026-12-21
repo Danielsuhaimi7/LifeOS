@@ -227,6 +227,7 @@ export function FinancePage() {
     id: item.id, kind: item.kind, amountSen: item.amountSen, date: dateInputValue(item.occurredAt),
     category: item.categoryId ? categoryById.get(item.categoryId)?.name ?? "Uncategorized" : item.kind === "transfer" ? "Transfer" : "Uncategorized",
     account: accounts.find((account) => account.id === item.accountId)?.name ?? "Archived account",
+    destination: item.toAccountId ? accounts.find((account) => account.id === item.toAccountId)?.name ?? "Archived account" : "",
     memo: item.memo ?? "", linked: Boolean(item.billPaymentId || item.loanRepaymentId),
   })), [transactions, categoryById, accounts]);
 
