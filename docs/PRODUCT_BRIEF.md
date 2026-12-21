@@ -29,3 +29,10 @@ respects the selected month and transaction type, and an all-transactions
 option exports the full list. Financial Reports includes a print layout for
 printing or choosing Save as PDF in the browser print dialog.
 
+## Notification centre
+
+LOS-029 adds an in-app inbox for due tasks, today's appointments and bills
+and loan payments due within three days or overdue. Read state and history
+are stored in the current browser. LifeOS checks these items while open.
+Background delivery remains subject to the later reminder tickets.
+

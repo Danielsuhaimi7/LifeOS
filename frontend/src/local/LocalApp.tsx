@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Card } from "../components/ui";
 import { availableFunds, FinanceHomePanel, RecentTransactions, type FinanceDestination } from "../finance/FinanceHomePanel";
 import type { LedgerEntry, LedgerKind } from "../finance/transactionSummary";
 import { billToday } from "../finance/billSchedule";
 import { LocalFinance } from "./LocalFinance";
 import { LocalQuickAdd } from "./LocalQuickAdd";
+import { NotificationProvider, useNotifications } from "../notifications/NotificationProvider";
+import { NotificationBell, NotificationCentre } from "../notifications/NotificationCentre";
+import type { NotificationSources } from "../notifications/notificationModel";
 import { LocalProductivity, type ProductivitySection } from "./LocalProductivity";
 import { LocalEmpty, LocalHeading, LocalRow, dateLabel, money } from "./LocalControls";
 import { emptyLocalData, type LocalData } from "./localModel.ts";
 import { isLocalData, localLoadError, migrateLocalData, rawLocalData, replaceLocalData, useLocalData } from "./localStore";
 
-const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Search", "Settings"] as const;
+const sections = ["Home", "Tasks", "Calendar", "Notes", "Finance", "Search", "Notifications", "Settings"] as const;
 type Section = typeof sections[number];
 function route(): Section {
   const name = decodeURIComponent(window.location.hash.slice(1));
@@ -69,6 +72,7 @@ function Search({ data }: { data: LocalData }) {
 }
 
 function Settings({ act }: { act: (operation: () => void) => void }) {
+  const { clearHistory } = useNotifications();
   function exportData() {
     act(() => {
       const url = URL.createObjectURL(new Blob([rawLocalData()], { type: "application/json" }));
@@ -87,7 +91,7 @@ function Settings({ act }: { act: (operation: () => void) => void }) {
     <Card className="finance-bill-editor"><h2>Local data</h2><p className="text-body">Records are stored in this browser on this PC. Export a copy before clearing browser data.</p>
       <div className="finance-category-actions"><Button onClick={exportData} variant="secondary">Export JSON</Button>
         <label className="local-file-button button button--secondary">Import JSON<input type="file" accept=".json,application/json" onChange={(event) => { void importData(event.target.files?.[0]); event.target.value = ""; }} /></label>
-        <Button onClick={() => { if (window.confirm("Delete all local LifeOS test records?")) act(() => replaceLocalData(emptyLocalData())); }} variant="ghost">Reset local workspace</Button>
+        <Button onClick={() => { if (window.confirm("Delete all local LifeOS test records?")) act(() => { replaceLocalData(emptyLocalData()); clearHistory(); }); }} variant="ghost">Reset local workspace</Button>
       </div>
     </Card>
     <Card className="finance-bill-editor"><h2>Regional defaults</h2><p>MYR · DD/MM/YYYY · Asia/Kuala_Lumpur · Sunday week start</p></Card>
@@ -96,6 +100,15 @@ function Settings({ act }: { act: (operation: () => void) => void }) {
 
 export function LocalApp() {
   const data = useLocalData();
+  const sources = useMemo<NotificationSources>(() => ({
+    tasks: data.tasks.map((item) => ({ id: item.id, title: item.title, date: item.dueDate, done: item.done })),
+    appointments: data.appointments.map((item) => ({ id: item.id, title: item.title, date: item.date })),
+    bills: data.bills, billPayments: data.billPayments, loans: data.loans,
+  }), [data]);
+  return <NotificationProvider sources={sources} storageKey="lifeos-local-inbox-v1"><LocalAppContent data={data} /></NotificationProvider>;
+}
+
+function LocalAppContent({ data }: { data: LocalData }) {
   const [section, setSection] = useState<Section>(route);
   const [error, setError] = useState("");
   const [financeTarget, setFinanceTarget] = useState<FinanceDestination | LedgerKind | "transactions" | undefined>();
@@ -114,13 +127,14 @@ export function LocalApp() {
   </nav>;
   return <main className="app-shell">
     <aside className="sidebar"><div className="brand"><span className="brand-mark">L</span><span>LifeOS</span></div>{nav()}<p className="sidebar-note">A little more clarity, every day.</p></aside>
-    <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><div className="account-actions"><span className="local-indicator">Local workspace</span><LocalQuickAdd data={data} /></div></header>{nav(true)}
+    <section className="content"><header className="topbar"><span className="text-eyebrow">YOUR PERSONAL SPACE</span><div className="account-actions"><span className="local-indicator">Local workspace</span><NotificationBell onOpen={() => navigate("Notifications")} /><LocalQuickAdd data={data} /></div></header>{nav(true)}
       <div className="page-content">
         {(error || localLoadError()) && <p className="tasks-error" role="alert">{error || localLoadError()}</p>}
         {section === "Home" && <Home data={data} onFinance={openFinance} />}
         {(["Tasks", "Calendar", "Notes"] as string[]).includes(section) && <LocalProductivity key={section} section={section as ProductivitySection} data={data} act={act} />}
         {section === "Finance" && <LocalFinance key={financeTarget ?? "overview"} data={data} act={act} initialTarget={financeTarget} />}
         {section === "Search" && <Search data={data} />}
+        {section === "Notifications" && <NotificationCentre onOpen={(target) => navigate(target === "tasks" ? "Tasks" : target === "calendar" ? "Calendar" : "Finance")} />}
         {section === "Settings" && <Settings act={act} />}
       </div><footer className="app-footer">LifeOS · Local test workspace</footer>
     </section>

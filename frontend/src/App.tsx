@@ -5,9 +5,12 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from "react-router";
 import { Button } from "./components/ui";
 import { ConnectedQuickAdd } from "./components/ConnectedQuickAdd";
+import { ConnectedNotifications } from "./notifications/ConnectedNotifications";
+import { NotificationBell, NotificationCentre } from "./notifications/NotificationCentre";
 import {
   AuthLoadingPage,
   FirebaseSetupPage,
@@ -65,7 +68,14 @@ function AppGate() {
 }
 
 function AppLayout() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return <ConnectedNotifications key={user.uid} userId={user.uid}><AppLayoutContent /></ConnectedNotifications>;
+}
+
+function AppLayoutContent() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, error, signOutUser } = useAuth();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
@@ -102,6 +112,7 @@ function AppLayout() {
           <span className="text-eyebrow">YOUR PERSONAL SPACE</span>
           <div className="account-actions">
             <ConnectedQuickAdd />
+            <NotificationBell onOpen={() => navigate("/notifications")} />
             <NavLink aria-label="Search LifeOS" className={({ isActive }) => isActive ? "topbar-search is-active" : "topbar-search"} to="/search"><span aria-hidden="true">⌕</span><span>Search</span></NavLink>
             {user?.displayName && <span className="account-name">{user.displayName}</span>}
             <Button
@@ -127,6 +138,7 @@ function AppLayout() {
             <Route path="/finance/transactions" element={<FinancePage />} />
             <Route path="/finance/reports" element={<FinanceReportsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/notifications" element={<NotificationCentre onOpen={(target) => navigate("/" + target)} />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>
